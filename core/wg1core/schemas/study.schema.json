@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/econ-ark/sce-wg-1/schemas/study.schema.json",
+  "title": "A study of an experiment",
+  "description": "Draft, 2026-11-28 (core/README.md, the commands plan, solve and find). A study names one experiment, the toolkits that run it, the settings of each toolkit at each level the experiment declares, the settings every toolkit's case holds at a level, and the level in force: the level whose settings a toolkit uses for every member. It compiles to a list of cases, one for each toolkit and member at the toolkit's level in force. A toolkit's settings and the shared settings are the toolkit's own names and values, which the core does not read; a case's digest covers them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "study",
+    "title",
+    "experiment",
+    "toolkits"
+  ],
+  "properties": {
+    "study": {
+      "description": "The study's name and version, as an experiment's.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[0-9]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "statement": {
+      "description": "What the study is for, in words.",
+      "type": "string",
+      "minLength": 1
+    },
+    "experiment": {
+      "description": "The experiment file, relative to the study file's folder.",
+      "$ref": "#/$defs/RelativePath"
+    },
+    "members": {
+      "description": "The members of the experiment the study runs, in its order; every member of the experiment, in the experiment's order, when the study names none.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/Id"
+      }
+    },
+    "level": {
+      "description": "The level in force of every toolkit that names none of its own.",
+      "$ref": "#/$defs/Level"
+    },
+    "toolkits": {
+      "description": "The toolkits that run the study, by their names in the registry file, in the order the cases are planned.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/Toolkit"
+      }
+    },
+    "shared": {
+      "description": "The settings every toolkit's case holds at a level, by level.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/Level"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/Settings"
+      }
+    }
+  },
+  "$defs": {
+    "RelativePath": {
+      "description": "A path with forward slashes, relative to the folder the key names.",
+      "type": "string",
+      "pattern": "^[^/\\\\][^\\\\]*$"
+    },
+    "Id": {
+      "description": "A member's id, as the experiment gives it.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+([-.][a-z0-9]+)*$"
+    },
+    "Level": {
+      "description": "A level's name, as the experiment declares it in `levels`.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "Settings": {
+      "description": "Settings in the toolkit's own names and values, which the core does not read.",
+      "type": "object"
+    },
+    "Toolkit": {
+      "description": "One toolkit of the study: its level in force where it is not the study's, the program it runs for a case where that is not the registry file's adapter, the further files its runs depend on, and its settings at each level.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "levels"
+      ],
+      "properties": {
+        "level": {
+          "description": "The toolkit's level in force, in place of the study's.",
+          "$ref": "#/$defs/Level"
+        },
+        "program": {
+          "description": "The program the toolkit runs for a case, relative to the registry file's folder, as an adapter is; the registry file's adapter when the study names none.",
+          "$ref": "#/$defs/RelativePath"
+        },
+        "code": {
+          "description": "Further files a case's output depends on, as paths or glob patterns relative to the registry file's folder; files named test_* are left out. The program is among them when the study names one.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RelativePath"
+          }
+        },
+        "levels": {
+          "description": "The toolkit's settings at each level.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/Level"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Settings"
+          }
+        }
+      }
+    }
+  }
+}

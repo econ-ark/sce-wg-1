@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/econ-ark/sce-wg-1/schemas/runs.registry/0.1.0-draft.9.json",
+  "$id": "https://github.com/econ-ark/sce-wg-1/schemas/runs.registry/0.1.0-draft.10.json",
   "title": "A record in a model repository's registry",
-  "description": "DRAFT 0.1.0-draft.9, 2026-11-20. Every file of a run's folder, harness/runs.registry/<stamp>_<experiment>/: the build records, which are the core schema's (execution-record.schema.json, destined for REMARK), and the execution records, which are the core's with a model repository's fields under the namespace sce-wg-1, defined here and nowhere in the core. A job of an adapter on contract 1, which writes the results file itself, has one record, <toolkit>_<member>_<level>.json. A job of an adapter on contract 2 has two: its solve, <toolkit>_<member>_<level>.json, the adapter writing the solution, method and settings files in the toolkit's environment; and its measure, <toolkit>_<member>_<level>_measure.json, the model's bench writing the results file from them in the harness's environment, outside the toolkit's container. One schema covers the whole folder, dispatching on `kind`. Draft 9 adds the step, the contract, the suggestions' and the solution's hashes, the measure step's inputs and its bench; a record of draft 8 is unchanged under it but for its `$schema`.",
+  "description": "DRAFT 0.1.0-draft.10, 2026-11-28. Every file of a run's folder, harness/runs.registry/<stamp>_<experiment>/: the build records, which are the core schema's (execution-record.schema.json, destined for REMARK), and the execution records, which are the core's with a model repository's fields under the namespace sce-wg-1, defined here and nowhere in the core. A job of an adapter on contract 1, which writes the results file itself, has one record, <toolkit>_<member>_<level>.json. A job of an adapter on contract 2 has two: its solve, <toolkit>_<member>_<level>.json, the adapter writing the solution, method and settings files in the toolkit's environment; and its measure, <toolkit>_<member>_<level>_measure.json, the model's bench writing the results file from them in the harness's environment, outside the toolkit's container. One schema covers the whole folder, dispatching on `kind`. Draft 10 adds a case job's case digest and run digest; a record of draft 9 is unchanged under it but for its `$schema`.",
   "allOf": [
     {
       "$ref": "https://github.com/econ-ark/sce-wg-1/schemas/execution-record/0.1.0-draft.4.json"
@@ -265,7 +265,7 @@
           "description": "The version of the checker, runner and comparator that gated the run."
         },
         "inputs": {
-          "description": "A measure step's inputs: the solve's files and the bench's settings file, each with its hash.",
+          "description": "A measure step's inputs, the solve's files and the bench's settings file, or a case job's input, its case file, case.json; each with its hash.",
           "type": "array",
           "items": {
             "type": "object",
@@ -306,6 +306,25 @@
             },
             "settings_sha256": {
               "$ref": "#/$defs/Sha256"
+            }
+          }
+        },
+        "case": {
+          "description": "A case job's digests: the case digest, the canonical hash of what the case states (the toolkit, the registry file's argument for the level, the member's and the request's hashes, the toolkit's settings and the shared settings), and the run digest, the canonical hash of the job's fingerprint, which adds the toolkit's environment, its code and its thread cap.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sha256",
+            "run_sha256"
+          ],
+          "properties": {
+            "sha256": {
+              "$ref": "#/$defs/Sha256",
+              "description": "The case digest."
+            },
+            "run_sha256": {
+              "$ref": "#/$defs/Sha256",
+              "description": "The run digest."
             }
           }
         }

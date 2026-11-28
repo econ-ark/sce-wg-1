@@ -105,6 +105,10 @@ wg1core verify <run folder>
 wg1core compare <run folder>
 wg1core register <run folder>
 wg1core status
+wg1core plan <study.yaml> [--toolkits hark,quantecon-egm] [--members <id>,...]
+wg1core solve <study.yaml> [--toolkits hark,quantecon-egm] [--members <id>,...] [--jobs 8] [--out <run folder>] \
+    [--runtime uv|docker] [--cpus 2] [--memory 8g] [--wall-seconds 3600]
+wg1core find <digest's first 8 or more hex digits | toolkit/member/level> [--in <folder>] ...
 ```
 
 - **`run`** checks the experiment with the model's results schema and anchors and refuses one with problems, then runs
@@ -138,6 +142,28 @@ wg1core status
 - **`status`** runs nothing. It prints what the repository holds: for each experiment and toolkit, the run of record
   the repository names and what that run's records say, as the next section describes. Its exit status is nonzero
   when the file of runs of record, or a record of a run it names, has a problem.
+- **`plan`** reads a study: a file beside an experiment, checked by `wg1core/schemas/study.schema.json`, that names
+  the toolkits that run the experiment, each toolkit's settings at each of the experiment's levels, the settings every
+  toolkit's case holds at a level (`shared`), and the level in force, the level whose settings a toolkit uses for
+  every member: the study's `level`, or the toolkit's own. A study compiles to cases, one for each toolkit and member
+  at the toolkit's level in force. A case's digest is the canonical hash of what the case states: the toolkit's name,
+  the registry file's argument for the level, the member's and the request's hashes as the experiment pins them, the
+  settings and the shared settings; names and paths do not enter it. `plan` refuses a study with problems and prints
+  each case with its digest and a table of what varies among the cases, writing nothing.
+- **`solve`** runs a study's cases as `run` runs jobs, in `<run folder>/<toolkit>/<member>/<level>/`, by default under
+  `runs/study-<study>` beside the registry file. A case's job runs the program the study names for the toolkit in
+  `program`, relative to the registry file's folder as an adapter is, or the toolkit's adapter where it names none,
+  with the case form of the adapter's command,
+  `<parameter file> --out <job folder> --case <job folder>/case.json --request <request file>`, after the runner has
+  written `case.json`, the case with its digest, into the job's folder. The program and the files the study names in
+  `code` enter the job's fingerprint beside the case's digest, and a job whose fingerprint is unchanged is skipped.
+  The manifest names the study and each job's case digest and run digest, the canonical hash of its fingerprint;
+  `verify` and `compare` take a study run's jobs from it, and each job's record carries both digests (the registry
+  schema's draft 10).
+- **`find`** prints the jobs of study runs that a case or run digest's first 8 or more hexadecimal digits, or a
+  `toolkit/member/level` name, picks out, read from the manifests under each `--in` folder (by default `runs` beside
+  the registry file): both digests, the names, the job's status and its folder. It runs nothing, and its exit status
+  is 1 when nothing matches.
 
 ## The runs of record and the status table
 

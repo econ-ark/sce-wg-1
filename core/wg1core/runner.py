@@ -8,6 +8,10 @@ registry's records. The `wg1core` command.
     wg1core compare <run folder>
     wg1core register <run folder>
     wg1core status
+    wg1core plan <study.yaml> [--toolkits hark,dolo] [--members <id>,...]
+    wg1core solve <study.yaml> [--toolkits hark,dolo] [--members <id>,...] [--jobs 8] [--out <run folder>] \\
+        [--runtime uv|docker] [--cpus 2] [--memory 8g] [--wall-seconds 3600]
+    wg1core find <case or run digest, its first 8 or more hexadecimal digits | toolkit/member/level> [--in <folder>] ...
 
 Every command reads a model repository's registry file, `--registry`, `harness/toolkits.yaml` under the current
 directory by default. The file names the toolkits, each with its adapter, the command that starts it where that is
@@ -46,6 +50,16 @@ the comparison errors', never a distance's. `register` copies a run's records in
 each. `status` prints what the repository holds, running nothing: its runs of record with what their records say
 (status.py), the table REMARK's catalog shows for a canonical model; its exit status is nonzero when the file of runs
 of record or a record it names has a problem.
+
+`plan`, `solve` and `find` work on a study (cases.py): a file beside an experiment that names the toolkits that run it,
+each toolkit's settings at each level and the level in force, and compiles to one case for each toolkit and member.
+`plan` checks the study and prints its cases with their digests and what varies among them, writing nothing. `solve`
+runs the cases as `run` runs jobs, in the folder <run folder>/<toolkit>/<member>/<level>/, each through the program
+the study names for the toolkit, or its adapter, given `--case <job folder>/case.json` in place of `--level`; a case
+is skipped when its fingerprint, which holds its digest, is unchanged. The run's manifest names the study and each
+job's case digest and run digest, the canonical hash of its fingerprint, and `verify` and `compare` take a study run's
+jobs from it. `find` reads the manifests of study runs and prints the jobs a digest's first digits or a
+toolkit/member/level name, running nothing.
 """
 
 from __future__ import annotations
@@ -68,7 +82,7 @@ from pathlib import Path
 import jsonschema
 import yaml
 
-from . import VERSION, canonical, identity, records
+from . import VERSION, canonical, cases, identity, records
 from . import experiment as experiments
 
 THREAD_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
@@ -77,6 +91,7 @@ SOLVE_OUTPUTS = ("solution.json", "methods.yaml", "settings.yaml")  # what an ad
 MEASURE_OUTPUTS = ("results.json",)                                 # what the model's bench writes from them
 SUGGESTIONS = "suggestions.yaml"  # the level's suggestions, which a contract-2 adapter is given
 BENCH_FILE = "bench.yaml"         # the bench's settings at the level, which the bench is given
+CASE_FILE = "case.json"           # a case job's case, which its program is given
 IMAGE_PREFIX = "sce-wg-1"
 TOOLKIT_KEYS = {"adapter", "command", "contract", "code", "environment", "stone", "levels", "threads", "kind"}
 # An adapter's contract: 1, it writes the results file itself; 2, it writes the toolkit's solution, which the model's
@@ -320,10 +335,83 @@ def bench_settings(exp: dict, level: str) -> dict:
     return out
 
 
+def load_study(path: Path, model: Model) -> tuple[dict, Path, dict, str]:
+    """A study, its experiment's path, the experiment and the experiment's hash; refuses a study with problems
+    (cases.problems) and an experiment with problems (`load_experiment`)."""
+    path = Path(path).resolve()
+    study = cases.load(path)
+    found = cases.problems(study, None, model.toolkits, model.dir)
+    exp_path = None
+    if not found:
+        exp_path = (path.parent / study["experiment"]).resolve()
+        if not exp_path.is_file():
+            found = [f"experiment: no file {study['experiment']} beside the study"]
+    if found:
+        raise SystemExit("the study has problems:\n  " + "\n  ".join(found))
+    exp, exp_hash = load_experiment(exp_path, model)
+    found = cases.problems(study, exp, model.toolkits, model.dir)
+    if found:
+        raise SystemExit("the study has problems:\n  " + "\n  ".join(found))
+    return study, exp_path, exp, exp_hash
+
+
+def case_toolkit(model: Model, name: str, entry: dict) -> dict:
+    """A toolkit as a study runs it: the registry file's, with the program the study names in place of its adapter,
+    and the files the study names, the program among them, added to its code. A folder that a pattern matches is left
+    out, as `cases.problems` leaves it out when it counts a pattern's files."""
+    tk = dict(model.toolkits[name])
+    if "program" in entry:
+        tk["adapter"] = (model.dir / entry["program"]).resolve()
+    stated = [f for f in model._files(list(entry.get("code", [])) + ([entry["program"]] if "program" in entry else []))
+              if f.is_file()]
+    tk["code"] = sorted(set(tk["code"]) | set(stated))
+    return tk
+
+
+def plan_cases(study_path: Path, study: dict, exp_path: Path, exp: dict, model: Model, toolkits: list[str] | None,
+               members: list[str] | None, out: Path) -> list[dict]:
+    """One job for each case of a study (cases.planned), `toolkits` and `members` keeping only those they name: the
+    keys of a job of `plan_jobs`, its contract the registry file's, and the case file and the case's digest."""
+    try:
+        triples = cases.planned(study, exp, toolkits, members)
+    except ValueError as e:
+        raise SystemExit(f"{model.rel(study_path)}: {e}")
+    folder = Path(exp_path).resolve().parent
+    by_id = {m["id"]: m for m in exp["members"]}
+    jobs = []
+    for name, mid, lv in triples:
+        tk, m = model.toolkits[name], by_id[mid]
+        p, r = (folder / m["parameter_file"]).resolve(), (folder / m["request_file"]).resolve()
+        content = cases.content(study, m, name, lv, tk["levels"][lv])
+        case = cases.case_file(content, {"study": study["study"], "experiment": exp["experiment"], "toolkit": name,
+                                         "member": mid, "level": lv},
+                               {"parameter_file": model.rel(p), "request_file": model.rel(r)})
+        jobs.append({"toolkit": name, "kind": tk["kind"], "member": mid, "level": lv, "contract": tk["contract"],
+                     "level_arg": tk["levels"][lv], "parameter_file": p, "request_file": r,
+                     "parameter_file_sha256": m["parameter_file_sha256"],
+                     "request_file_sha256": m["request_file_sha256"],
+                     "dir": out / name / mid / lv, "case": case, "case_sha256": case["case_sha256"]})
+    return jobs
+
+
+def levels_note(jobs: list[dict]) -> str | None:
+    """A note when the toolkits of a study's jobs have different levels in force, naming each toolkit's: the
+    experiment's checks across toolkits compare two toolkits only at a level both run, so two toolkits at different
+    levels are not compared. None when every toolkit has the same level. It is a note and not a problem."""
+    in_force = {j["toolkit"]: j["level"] for j in jobs}
+    if len(set(in_force.values())) < 2:
+        return None
+    named = ", ".join(f"{t} {lv}" for t, lv in in_force.items())
+    return (f"note: the levels in force differ ({named}); the experiment's checks across toolkits compare two "
+            f"toolkits only at a level both run")
+
+
 def fingerprint(job: dict, tk: dict, model: Model) -> dict:
     """Everything a job's output depends on that the harness can name. An entry's kind is named only when it is not
     the default, so that a numerical entry's fingerprint is what it was before entries had kinds, and an entry newly
-    stated to be exact is run again, its record then saying so."""
+    stated to be exact is run again, its record then saying so. A case job's is `case_fingerprint`."""
+    if "case" in job:
+        return case_fingerprint(job, tk, model)
     out = {"toolkit": tk["name"], "member": job["member"], "level": job["level"], "level_arg": job["level_arg"],
            "parameter_file_sha256": job["parameter_file_sha256"], "request_file_sha256": job["request_file_sha256"],
            "environment": environment_identity(tk, model), "code_sha256": code_sha256(tk, model), "threads": tk["threads"]}
@@ -334,6 +422,20 @@ def fingerprint(job: dict, tk: dict, model: Model) -> dict:
     if job.get("contract") == 2:
         out.pop("level_arg")
         out.update({"contract": 2, "suggestions_sha256": canonical.model_hash(job["suggestions"])})
+    return out
+
+
+def case_fingerprint(job: dict, tk: dict, model: Model) -> dict:
+    """Everything a case job's output depends on that the harness can name: the case's digest, which covers what the
+    case states, and the toolkit as the study runs it (`case_toolkit`), its environment, its code with the program
+    and the files the study names, and its thread cap; its kind and command where `fingerprint` names them. The run
+    digest is the canonical hash of it."""
+    out = {"case_sha256": job["case_sha256"], "toolkit": tk["name"], "environment": environment_identity(tk, model),
+           "code_sha256": code_sha256(tk, model), "threads": tk["threads"]}
+    if tk["kind"] != "numerical":
+        out["kind"] = tk["kind"]
+    if tk["command"] is not None:
+        out["command"] = tk["command"]
     return out
 
 
@@ -354,9 +456,12 @@ def measure_fingerprint(job: dict, model: Model) -> dict:
 
 def adapter_arguments(job: dict, out_dir: str, in_container: bool, model: Model) -> list[str]:
     """The adapter contract's arguments: the parameter file, --out, --level and --request; on contract 2,
-    --suggest and the suggestions file in the job's folder in place of --level."""
+    --suggest and the suggestions file in the job's folder in place of --level; for a case, --case and the case file
+    in the job's folder in place of --level."""
     p = model.rel(job["parameter_file"]) if in_container else str(job["parameter_file"])
     r = model.rel(job["request_file"]) if in_container else str(job["request_file"])
+    if "case" in job:
+        return [p, "--out", out_dir, "--case", f"{out_dir}/{CASE_FILE}", "--request", r]
     if job.get("contract") == 2:
         return [p, "--out", out_dir, "--suggest", f"{out_dir}/{SUGGESTIONS}", "--request", r]
     return [p, "--out", out_dir, "--level", str(job["level_arg"]), "--request", r]
@@ -456,7 +561,8 @@ def job_fields(job: dict, tk: dict, ctx: dict) -> dict:
 def execution_record(job: dict, tk: dict, ctx: dict, cmd: list[str], when: dict, exit_code: int,
                      termination: str, signal: str | None, step: str = "job") -> dict:
     """The record of a job of an adapter on contract 1, `step` job, or of the solve of one on contract 2, `step`
-    solve: the adapter in the toolkit's environment or container."""
+    solve: the adapter in the toolkit's environment or container. A case job's record also holds the case's digest
+    and its run digest, and the case file as its input."""
     model, d = ctx["model"], job["dir"]
     in_container = ctx["runtime"] == "docker"
     env_path = model.rel(tk["environment"]) if tk["environment"] is not None else model.rel(model.dir)
@@ -475,6 +581,10 @@ def execution_record(job: dict, tk: dict, ctx: dict, cmd: list[str], when: dict,
     if signal:
         outcome["signal"] = signal
     fields = job_fields(job, tk, ctx)
+    if "case" in job:
+        fields["case"] = {"sha256": job["case_sha256"],
+                          "run_sha256": canonical.model_hash(case_fingerprint(job, tk, model))}
+        fields["inputs"] = records.outputs(d, (CASE_FILE,))
     hashes = {o["path"]: o["sha256"] for o in outcome["outputs"]}
     if solving:
         fields.update({"step": "solve", "contract": 2, "suggestions_sha256": canonical.model_hash(job["suggestions"])})
@@ -588,13 +698,15 @@ def run_job(job: dict, tk: dict, ctx: dict) -> dict:
     model, d = ctx["model"], job["dir"]
     fp = fingerprint(job, tk, model)
     record = d / "job.json"
-    if record.is_file() and (d / "results.json").is_file():
+    if record.is_file() and (d / "results.json").is_file() and ("case" not in job or (d / CASE_FILE).is_file()):
         old = json.loads(record.read_text(encoding="utf-8"))
         if old.get("status") == "ok" and old.get("fingerprint") == fp:
             return {**old, "skipped": True}
     d.mkdir(parents=True, exist_ok=True)
     for stale in ("results.json", "job.json", "record.json"):
         (d / stale).unlink(missing_ok=True)
+    if "case" in job:
+        (d / CASE_FILE).write_text(json.dumps(job["case"], indent=1) + "\n", encoding="utf-8")
     in_container = ctx["runtime"] == "docker"
     cmd = container_command(job, tk, ctx) if in_container else command(job, tk, model)
     code, termination, signal, when = execute(cmd, tk["threads"], ctx, d / "adapter.log",
@@ -713,15 +825,13 @@ def memory_bytes(spec: str | None) -> int | None:
     return int(m.group(1)) * {"": 1, "k": 1024, "m": 1024 ** 2, "g": 1024 ** 3}[m.group(2).lower()]
 
 
-def cmd_run(args) -> int:
-    model = Model(Path(args.registry))
-    exp_path = Path(args.experiment).resolve()
-    exp, exp_hash = load_experiment(exp_path, model)
-    toolkits = args.toolkits.split(",")
-    levels = args.levels.split(",") if args.levels else list(exp["levels"])
-    members = args.members.split(",") if args.members else [m["id"] for m in exp["members"]]
-    out = Path(args.out).resolve() if args.out else model.dir / "runs" / exp["experiment"].replace("/", "-")
-    jobs = plan_jobs(exp_path, exp, model, toolkits, levels, members, out)
+def run_planned(jobs: list[dict], names: list[str], kits: dict, model: Model, args, out: Path, exp: dict,
+                exp_path: Path, exp_hash: str) -> tuple[dict, str, list[tuple[dict, dict]]]:
+    """Runs planned jobs, as `run` and `solve` do, each with its toolkit in `kits` by name: reads the repository's
+    state, builds the image or the environment of each toolkit `names` lists, and the bench's when one of them is on
+    contract 2, runs each toolkit's first job alone and then the rest in parallel, and prints a line for each job,
+    with the case's digest for a case job. Returns the run's context, when it started, and each job with its outcome,
+    in the plan's order."""
     repo = records.repository(model.root)
     if not records.remote_is_named(repo["remote"]):
         raise SystemExit(f"origin is {repo['remote']!r}, which a record cannot name; set it to the repository's https or "
@@ -739,8 +849,8 @@ def cmd_run(args) -> int:
                (exp_path.parent / m["parameter_file"]).read_text(encoding="utf-8"))) for m in exp["members"]},
            "caps": {"cpus": args.cpus, "memory": args.memory, "memory_bytes": memory_bytes(args.memory),
                     "wall_seconds": args.wall_seconds}}
-    for name in toolkits:
-        tk, env = model.toolkits[name], model.toolkits[name]["environment"]
+    for name in names:
+        tk, env = kits[name], kits[name]["environment"]
         if args.runtime == "docker":
             tk["image_id"] = build_image(tk, out, ctx)
             print(f"{name:6s} image {tk['image_id'][:19]}", flush=True)
@@ -748,7 +858,7 @@ def cmd_run(args) -> int:
             sync = subprocess.run(["uv", "sync", "--quiet", "--project", str(env), "--frozen"], cwd=model.root)
             if sync.returncode:
                 raise SystemExit(f"{name}: its environment could not be built from {model.rel(env)}/uv.lock")
-    measured = [n for n in toolkits if model.toolkits[n]["contract"] == 2]
+    measured = [n for n in names if kits[n]["contract"] == 2]
     bench_env = model.bench["environment"] if measured else None
     if bench_env is not None and (bench_env / "uv.lock").is_file():
         sync = subprocess.run(["uv", "sync", "--quiet", "--project", str(bench_env), "--frozen"], cwd=model.root)
@@ -762,43 +872,193 @@ def cmd_run(args) -> int:
     outcomes = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
         for batch in (lead, rest):
-            futures = {pool.submit(run_job, j, model.toolkits[j["toolkit"]], ctx): j for j in batch}
+            futures = {pool.submit(run_job, j, kits[j["toolkit"]], ctx): j for j in batch}
             for f in concurrent.futures.as_completed(futures):
                 j, r = futures[f], f.result()
                 outcomes.append((j, r))
                 said = "skipped" if r["skipped"] else r["status"]
                 if r.get("steps") and not r["skipped"]:
                     said += f" (solve {r['steps']['solve']}, measure {r['steps']['measure']})"
-                print(f"{j['toolkit']:6s} {j['member']:22s} {j['level']:7s} {said}", flush=True)
+                case = f"{j['case_sha256'][:12]} " if "case" in j else ""
+                print(f"{j['toolkit']:6s} {j['member']:22s} {j['level']:7s} {case}{said}", flush=True)
     order = {id(j): i for i, j in enumerate(jobs)}
     outcomes.sort(key=lambda p: order[id(p[0])])
+    return ctx, started, outcomes
+
+
+def toolkits_block(names: list[str], kits: dict, model: Model) -> dict:
+    """The manifest's toolkits: each one's adapter, kind, command and contract where stated, environment, code hash
+    and thread cap."""
+    return {n: {"adapter": model.rel(kits[n]["adapter"]), "kind": kits[n]["kind"],
+                **({"command": kits[n]["command"]} if kits[n]["command"] else {}),
+                **({"contract": 2} if kits[n]["contract"] == 2 else {}),
+                "environment": environment_identity(kits[n], model),
+                "code_sha256": code_sha256(kits[n], model), "threads": kits[n]["threads"]} for n in names}
+
+
+def job_entry(j: dict, r: dict, model: Model) -> dict:
+    """A job as the manifest lists it: its toolkit, member, level and folder, its status, whether it was skipped, and
+    its steps under contract 2."""
+    return {"toolkit": j["toolkit"], "member": j["member"], "level": j["level"], "dir": model.rel(j["dir"]),
+            "status": r["status"], "skipped": "yes" if r["skipped"] else "no",
+            **({"steps": r["steps"]} if r.get("steps") else {})}
+
+
+def finish_run(manifest: dict, jobs: list[dict], out: Path, model: Model) -> int:
+    """Writes a run's manifest and prints the run's last line; the exit status is 1 when a job failed."""
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
+    failed = [m for m in manifest["jobs"] if m["status"] != "ok"]
+    print(f"{len(jobs)} jobs, {len(failed)} failed; the run is in {model.rel(out)}")
+    return 1 if failed else 0
+
+
+def cmd_run(args) -> int:
+    model = Model(Path(args.registry))
+    exp_path = Path(args.experiment).resolve()
+    exp, exp_hash = load_experiment(exp_path, model)
+    toolkits = args.toolkits.split(",")
+    levels = args.levels.split(",") if args.levels else list(exp["levels"])
+    members = args.members.split(",") if args.members else [m["id"] for m in exp["members"]]
+    out = Path(args.out).resolve() if args.out else model.dir / "runs" / exp["experiment"].replace("/", "-")
+    jobs = plan_jobs(exp_path, exp, model, toolkits, levels, members, out)
+    ctx, started, outcomes = run_planned(jobs, toolkits, model.toolkits, model, args, out, exp, exp_path, exp_hash)
+    measured = [n for n in toolkits if model.toolkits[n]["contract"] == 2]
     manifest = {
         "experiment": {"name": exp["experiment"], "file": model.rel(exp_path), "sha256": exp_hash},
         "members": [{k: m[k] for k in ("id", "parameter_file_sha256", "request_file_sha256")} for m in exp["members"]
                     if m["id"] in members],
         "levels": levels,
-        "toolkits": {n: {"adapter": model.rel(model.toolkits[n]["adapter"]), "kind": model.toolkits[n]["kind"],
-                         **({"command": model.toolkits[n]["command"]} if model.toolkits[n]["command"] else {}),
-                         **({"contract": 2} if model.toolkits[n]["contract"] == 2 else {}),
-                         "environment": environment_identity(model.toolkits[n], model),
-                         "code_sha256": code_sha256(model.toolkits[n], model), "threads": model.toolkits[n]["threads"]} for n in toolkits},
+        "toolkits": toolkits_block(toolkits, model.toolkits, model),
         "model": model_commit(model),
         "core": identity(),
         "runtime": ctx["where"]["runtime"],
         "started": started,
-        "jobs": [{"toolkit": j["toolkit"], "member": j["member"], "level": j["level"], "dir": model.rel(j["dir"]),
-                  "status": r["status"], "skipped": "yes" if r["skipped"] else "no",
-                  **({"steps": r["steps"]} if r.get("steps") else {})} for j, r in outcomes],
+        "jobs": [job_entry(j, r, model) for j, r in outcomes],
     }
     if measured:
         b = model.bench
         manifest["bench"] = {"script": model.rel(b["script"]), "code_sha256": files_sha256(b["code"], model),
                              "environment": project_identity(b["environment"], model),
                              **({"command": b["command"]} if b["command"] is not None else {})}
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
-    failed = [m for m in manifest["jobs"] if m["status"] != "ok"]
-    print(f"{len(jobs)} jobs, {len(failed)} failed; the run is in {model.rel(out)}")
-    return 1 if failed else 0
+    return finish_run(manifest, jobs, out, model)
+
+
+# Studies --------------------------------------------------------------------------------------------------------------
+
+def study_folder(model: Model, study: dict) -> Path:
+    """A study run's default folder, runs/study-<study> beside the registry file, apart from the experiment's runs,
+    whose folders hold the same toolkits, members and levels."""
+    return model.dir / "runs" / ("study-" + study["study"].replace("/", "-"))
+
+
+def names_of(text: str | None) -> list[str] | None:
+    """A comma list of names, or None when none is given."""
+    return text.split(",") if text else None
+
+
+def print_cases(jobs: list[dict]) -> None:
+    """The table of what varies among a study's cases (cases.varying), in aligned columns; one line for one case."""
+    if len(jobs) == 1:
+        print("one case; nothing varies")
+        return
+    table = cases.varying([(f"{j['toolkit']}/{j['member']}/{j['level']}", j["case"]) for j in jobs])
+    widths = [max(len(row[i]) for row in table) for i in range(len(table[0]))]
+    for row in table:
+        print("  ".join(cell.ljust(w) for cell, w in zip(row, widths)).rstrip())
+
+
+def cmd_plan(args) -> int:
+    """A study's cases, each with its digest, and what varies among them; nothing is written and nothing is run."""
+    model = Model(Path(args.registry))
+    study_path = Path(args.study).resolve()
+    study, exp_path, exp, _ = load_study(study_path, model)
+    out = study_folder(model, study)
+    jobs = plan_cases(study_path, study, exp_path, exp, model, names_of(args.toolkits), names_of(args.members), out)
+    print(f"study {study['study']} ({model.rel(study_path)}), of the experiment {exp['experiment']}: "
+          f"{len(jobs)} {'case' if len(jobs) == 1 else 'cases'}")
+    for j in jobs:
+        print(f"{j['toolkit']:6s} {j['member']:22s} {j['level']:7s} {j['case_sha256'][:12]}")
+    note = levels_note(jobs)
+    if note:
+        print(note)
+    print_cases(jobs)
+    return 0
+
+
+def cmd_solve(args) -> int:
+    """A study's cases run as jobs, as `run` runs an experiment's, each through the program the study names for its
+    toolkit, or its adapter, given the case file. The manifest is a run's, with the study, the members and levels the
+    cases use, the toolkits as the study runs them, and each job's case digest and run digest."""
+    model = Model(Path(args.registry))
+    study_path = Path(args.study).resolve()
+    study, exp_path, exp, exp_hash = load_study(study_path, model)
+    out = Path(args.out).resolve() if args.out else study_folder(model, study)
+    jobs = plan_cases(study_path, study, exp_path, exp, model, names_of(args.toolkits), names_of(args.members), out)
+    kits = {}
+    for j in jobs:
+        if j["toolkit"] not in kits:
+            kits[j["toolkit"]] = case_toolkit(model, j["toolkit"], study["toolkits"][j["toolkit"]])
+    note = levels_note(jobs)
+    if note:
+        print(note, flush=True)
+    ctx, started, outcomes = run_planned(jobs, list(kits), kits, model, args, out, exp, exp_path, exp_hash)
+    members, levels = {j["member"] for j in jobs}, {j["level"] for j in jobs}
+    manifest = {
+        "experiment": {"name": exp["experiment"], "file": model.rel(exp_path), "sha256": exp_hash},
+        "study": {"name": study["study"], "file": model.rel(study_path), "sha256": canonical.model_hash(study)},
+        "members": [{k: m[k] for k in ("id", "parameter_file_sha256", "request_file_sha256")} for m in exp["members"]
+                    if m["id"] in members],
+        "levels": [lv for lv in exp["levels"] if lv in levels],
+        "toolkits": toolkits_block(list(kits), kits, model),
+        "model": model_commit(model),
+        "core": identity(),
+        "runtime": ctx["where"]["runtime"],
+        "started": started,
+        "jobs": [{**job_entry(j, r, model), "case_sha256": j["case_sha256"],
+                  "run_sha256": canonical.model_hash(r["fingerprint"])} for j, r in outcomes],
+    }
+    return finish_run(manifest, jobs, out, model)
+
+
+def cmd_find(args) -> int:
+    """The jobs of study runs that a digest's first digits, or a toolkit/member/level name, pick out, read from every
+    manifest with a study under each folder given; nothing is run. A digest's first digits match a case digest or a
+    run digest. A job's folder is printed as <run>/<toolkit>/<member>/<level> in the folder that holds the manifest,
+    so that a copied or moved run shows where it now is. A file named manifest.json that is not JSON is skipped with a
+    line naming it, and the other runs are still read. The exit status is 1 when nothing matches."""
+    model = Model(Path(args.registry))
+    query = args.query.lower() if re.fullmatch(r"[0-9a-fA-F]{8,64}", args.query) else args.query
+    if re.fullmatch(r"[0-9a-f]{8,64}", query):
+        def matches(e: dict) -> bool:
+            return e["case_sha256"].startswith(query) or e["run_sha256"].startswith(query)
+    elif query.count("/") == 2 and all(query.split("/")):
+        def matches(e: dict) -> bool:
+            return f"{e['toolkit']}/{e['member']}/{e['level']}" == query
+    else:
+        raise SystemExit(f"find {query}: give a case or run digest's first 8 or more hexadecimal digits, or "
+                         f"toolkit/member/level")
+    folders = [Path(f).resolve() for f in args.within] if args.within else [model.dir / "runs"]
+    found = runs = 0
+    for folder in folders:
+        for path in sorted(folder.rglob("manifest.json")) if folder.is_dir() else []:
+            try:
+                manifest = json.loads(path.read_text(encoding="utf-8"))
+            except ValueError as e:
+                print(f"skipped {model.rel(path)}: not JSON ({e})")
+                continue
+            if not isinstance(manifest, dict) or "study" not in manifest:
+                continue
+            runs += 1
+            for e in manifest["jobs"]:
+                if matches(e):
+                    found += 1
+                    job_dir = model.rel(path.parent / e["toolkit"] / e["member"] / e["level"])
+                    print(f"{e['case_sha256'][:16]} {e['run_sha256'][:16]} {e['toolkit']:6s} {e['member']:22s} "
+                          f"{e['level']:7s} {e['status']:6s} {job_dir}")
+    where = ", ".join(model.rel(f) for f in folders)
+    print(f"{found} {'job matches' if found == 1 else 'jobs match'} {query} in {runs} "
+          f"{'study run' if runs == 1 else 'study runs'} under {where}")
+    return 0 if found else 1
 
 
 # Verification ---------------------------------------------------------------------------------------------------------
@@ -845,6 +1105,30 @@ def verify_job(job: dict, reports: list[str], model: Model) -> dict:
     return {"status": "ok" if ok else "failed", "checker_exit_code": code, "checker": last, "missing_reports": missing}
 
 
+def manifest_jobs(manifest: dict, exp_path: Path, exp: dict, model: Model, run: Path) -> list[dict]:
+    """A run's jobs as `verify` and `compare` read them: for a study's run, the jobs its manifest lists, each with its
+    toolkit's kind as the manifest states it, its folder <run>/<toolkit>/<member>/<level> in the run folder given,
+    and its member's files and hashes from the experiment; for any other run, the jobs `plan_jobs` makes of the
+    manifest's toolkits, levels and members. The folder is the run folder's and not the manifest's `dir`, so that a
+    copied or moved run is read where it now is, as `plan_jobs` reads an experiment's."""
+    if "study" not in manifest:
+        return plan_jobs(exp_path, exp, model, list(manifest["toolkits"]), manifest["levels"],
+                         [m["id"] for m in manifest["members"]], run)
+    folder = Path(exp_path).resolve().parent
+    by_id = {m["id"]: m for m in exp["members"]}
+    jobs = []
+    for entry in manifest["jobs"]:
+        m = by_id[entry["member"]]
+        jobs.append({"toolkit": entry["toolkit"], "member": entry["member"], "level": entry["level"],
+                     "kind": manifest["toolkits"][entry["toolkit"]].get("kind", "numerical"),
+                     "dir": run / entry["toolkit"] / entry["member"] / entry["level"],
+                     "parameter_file": (folder / m["parameter_file"]).resolve(),
+                     "request_file": (folder / m["request_file"]).resolve(),
+                     "parameter_file_sha256": m["parameter_file_sha256"],
+                     "request_file_sha256": m["request_file_sha256"]})
+    return jobs
+
+
 def cmd_verify(args) -> int:
     model = Model(Path(args.registry))
     run = Path(args.run).resolve()
@@ -853,8 +1137,7 @@ def cmd_verify(args) -> int:
     exp, exp_hash = load_experiment(exp_path, model)
     if exp_hash != manifest["experiment"]["sha256"]:
         raise SystemExit("the experiment file has changed since the run")
-    jobs = plan_jobs(exp_path, exp, model, list(manifest["toolkits"]), manifest["levels"],
-                     [m["id"] for m in manifest["members"]], run)
+    jobs = manifest_jobs(manifest, exp_path, exp, model, run)
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
         verdicts = list(pool.map(lambda j: verify_job(j, exp["reports"], model), jobs))
     out = []
@@ -927,8 +1210,7 @@ def cmd_compare(args) -> int:
     exp, exp_hash = load_experiment(exp_path, model)
     if exp_hash != manifest["experiment"]["sha256"]:
         raise SystemExit("the experiment file has changed since the run")
-    jobs = plan_jobs(exp_path, exp, model, list(manifest["toolkits"]), manifest["levels"],
-                     [m["id"] for m in manifest["members"]], run)
+    jobs = manifest_jobs(manifest, exp_path, exp, model, run)
     for j in jobs:
         j["kind"] = manifest["toolkits"][j["toolkit"]].get("kind", "numerical")
     try:
@@ -1009,9 +1291,29 @@ def main(argv=None) -> int:
     g.add_argument("run")
     g.add_argument("--registry-dir", help="where to register (default: the registry file's registry_dir, runs.registry beside it)")
     sub.add_parser("status")
+    p = sub.add_parser("plan")
+    p.add_argument("study")
+    p.add_argument("--toolkits", help="the study's toolkits to plan, a comma list (default: every one)")
+    p.add_argument("--members", help="the study's members to plan, a comma list (default: every one)")
+    s = sub.add_parser("solve")
+    s.add_argument("study")
+    s.add_argument("--toolkits", help="the study's toolkits to run, a comma list (default: every one)")
+    s.add_argument("--members", help="the study's members to run, a comma list (default: every one)")
+    s.add_argument("--jobs", type=int, default=4)
+    s.add_argument("--out", help="the run folder (default: runs/study-<study> beside the registry file)")
+    s.add_argument("--runtime", choices=("uv", "docker"), default="uv",
+                   help="uv: the program's project on this machine; docker: an image built from its Dockerfile")
+    s.add_argument("--cpus", type=float, default=2.0, help="the CPU cap of each container (docker only)")
+    s.add_argument("--memory", help="the memory cap of each container, such as 8g (docker only)")
+    s.add_argument("--wall-seconds", type=float, help="the wall-time cap of each job; a job past it is a timeout")
+    f = sub.add_parser("find")
+    f.add_argument("query", help="a case or run digest's first 8 or more hexadecimal digits, or toolkit/member/level")
+    f.add_argument("--in", dest="within", action="append",
+                   help="a folder whose study runs to read, given once for each (default: runs beside the "
+                        "registry file)")
     args = ap.parse_args(argv)
     return {"list": cmd_list, "run": cmd_run, "verify": cmd_verify, "compare": cmd_compare, "register": cmd_register,
-            "status": cmd_status}[args.command](args)
+            "status": cmd_status, "plan": cmd_plan, "solve": cmd_solve, "find": cmd_find}[args.command](args)
 
 
 if __name__ == "__main__":

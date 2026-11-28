@@ -129,7 +129,7 @@ def test_a_job_on_contract_two_is_solved_then_measured(measured):
     solve, measure = read(d / "record.json"), read(d / "measure.json")
     for r in (solve, measure):
         records.validate(r)
-        assert r["$schema"].endswith("/0.1.0-draft.9.json") and r["kind"] == "execution"
+        assert r["$schema"].endswith("/0.1.0-draft.10.json") and r["kind"] == "execution"
     s, f = solve["extensions"]["sce-wg-1"], measure["extensions"]["sce-wg-1"]
     assert (s["step"], s["contract"], f["step"], f["contract"]) == ("solve", 2, "measure", 2)
     assert "results_sha256" not in s and "verification" not in s
