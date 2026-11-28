@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/econ-ark/sce-wg-1/schemas/experiment.schema.json",
   "title": "An experiment every toolkit performs",
-  "description": "Draft, 2026-11-02, revised 2026-11-11, 2026-11-12 and 2026-11-20 (experiments.md). An experiment names the members to solve, the request file each is solved with, the precision levels each toolkit runs, what every results file must carry, and the checks the harness makes on the results files. It names no toolkit and holds no setting of one: what it suggests at a level, in the model's own terms, a toolkit may take, adapt or decline, and only the outcome is judged. It may state the settings of the model's bench, which measures every solution of an adapter on contract 2 by one code. A member may pin a reference solution, with its kind, what produced it and its stated errors; a check may hold the entries of one kind to it. An experiment may define metrics of its own, by name, beside the three the core has.",
+  "description": "Draft, 2026-11-02, revised 2026-11-11, 2026-11-12, 2026-11-20 and 2026-11-27 (experiments.md). An experiment names the members to solve, the request file each is solved with, the precision levels each toolkit runs, what every results file must carry, and the checks the harness makes on the results files. It names no toolkit and holds no setting of one: what it suggests at a level, in the model's own terms, a toolkit may take, adapt or decline, and only the outcome is judged. It may state the settings of the model's bench, which measures every solution of an adapter on contract 2 by one code. A member may pin a reference solution, with its kind, what produced it and its stated errors; a check may hold the entries of one kind to it. An experiment may define metrics of its own, by name, beside the three the core has.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -355,6 +355,11 @@
           "exclusiveMinimum": 0,
           "description": "For max_relative_to_reference: the least magnitude a distance is divided by, so that a reference value of zero is not."
         },
+        "least_bound": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "For within_own_convergence: the least tolerance, so that two entries that agree to rounding and no longer move between their finest levels are not held to agree exactly."
+        },
         "pairs": {
           "description": "For compare: members, the pairs, in the order the expectation reads them.",
           "type": "array",
@@ -387,13 +392,14 @@
           }
         },
         "expect": {
-          "description": "decreasing: each pair's metric smaller than the pair before it, at every level. falls_with_level: the metric smaller at each finer level; against a reference, a level whose distance is no larger than the reference's stated error under the check's metric has reached it and counts as fallen. at_most: the metric no larger than the number, at every level. within_reference_error, for an exact entry against the reference: every distance no larger than the reference's stated error under the check's metric.",
+          "description": "decreasing: each pair's metric smaller than the pair before it, at every level. falls_with_level: the metric smaller at each finer level; against a reference, a level whose distance is no larger than the reference's stated error under the check's metric has reached it and counts as fallen. at_most: the metric no larger than the number, at every level. within_reference_error, for an exact entry against the reference: every distance no larger than the reference's stated error under the check's metric. within_own_convergence, for compare: toolkits: at the finest level both entries ran, their metric no larger than the sum of each one's own metric between that level and the one before it, or than least_bound where the check states a larger one; not applicable with fewer than two levels.",
           "oneOf": [
             {
               "enum": [
                 "decreasing",
                 "falls_with_level",
-                "within_reference_error"
+                "within_reference_error",
+                "within_own_convergence"
               ]
             },
             {
@@ -570,6 +576,39 @@
               "required": [
                 "floor"
               ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "expect"
+            ],
+            "properties": {
+              "expect": {
+                "const": "within_own_convergence"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "compare": {
+                "const": "toolkits"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "least_bound"
+            ]
+          },
+          "then": {
+            "properties": {
+              "expect": {
+                "const": "within_own_convergence"
+              }
             }
           }
         }

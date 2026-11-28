@@ -179,8 +179,12 @@ Each check compares results files and says what the comparison must show. It has
     experiment's checker refuses the check. This is a test that the entry encodes the solution, not a measurement of
     a method. A value that is not a number, in the entry's file or the reference's, makes a check against the
     reference an error;
-  - `within_own_convergence`: at the finest level, the metric no larger than the sum of the two toolkits' own movements
-    of the same quantity between their two finest levels (for `toolkits`).
+  - `within_own_convergence`: at the finest level both entries ran, the metric between them no larger than the sum of
+    each one's own movement, under the same quantity and metric, from the level before it (for `toolkits`). With fewer
+    than two levels the check does not apply, and the experiment's checker refuses a check that names one level. An
+    optional `least_bound` is the least tolerance, so that two entries that agree to rounding and no longer move are not
+    held to agree exactly; a check states it beside the expectation, `least_bound: 1.0e-12`. The comparator reports the
+    distance, each entry's movement and the bound.
 
 **How the comparator reports.** It evaluates the checks as written and gives each a verdict: pass, fail, not applicable
 when the run holds too little to apply it, such as one level for a check on successive levels, or error when two

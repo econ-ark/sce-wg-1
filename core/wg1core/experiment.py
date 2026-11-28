@@ -127,6 +127,8 @@ def problems(experiment: dict, folder: Path, results_schema: dict | None = None,
         named = [i for pair in c.get("pairs", []) for i in pair] + c.get("members", [])
         out += [f"{c['id']}: no member {i}" for i in named if i not in ids]
         out += [f"{c['id']}: the experiment has no level {lv}" for lv in c.get("levels", []) if lv not in experiment["levels"]]
+        if c["expect"] == "within_own_convergence" and len(c.get("levels") or experiment["levels"]) < 2:
+            out.append(f"{c['id']}: within_own_convergence reads two levels, and the check has one")
         if c["compare"] == "reference":
             # A check against the reference needs one: for each member it names, or for some member when it names none.
             held = [i for i in c.get("members", references) if i in ids]

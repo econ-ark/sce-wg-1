@@ -19,6 +19,10 @@ the reference's stated error under the check's metric has come as close as the r
 fallen. An exact entry is to lie within the reference's stated error, which is a test that it encodes the solution and
 not a measurement of a method.
 
+Between two numerical entries, `within_own_convergence` takes the tolerance from their measured convergence: at the
+finest level both ran, their distance is to be no larger than the sum of each one's own distance from the level before
+it, or than the check's least bound where that is larger; with fewer than two levels it does not apply.
+
 A check names its metric, one of the core's three or one the experiment defines (metrics.py); no metric is the
 default.
 
@@ -196,6 +200,28 @@ def evaluate_check(check: dict, results: dict, members: list[str], order: list[s
                     series.append((level, d[0]))
                 if not series:
                     continue
+                if expect == "within_own_convergence":
+                    # At the finest level both ran, the two may differ by no more than the sum of each one's own
+                    # movement into it from the level before, under the same quantity and metric; a least bound, where
+                    # the check states one, keeps two entries that no longer move from being held to agree exactly.
+                    if len(series) < 2:
+                        continue
+                    (coarser, _), (finest, apart) = series[-2], series[-1]
+                    moved = {}
+                    for t in (t1, t2):
+                        d = dist(numerical[t][member][coarser], numerical[t][member][finest],
+                                 f"{t} {member}, {coarser} to {finest}")
+                        if d is None:
+                            moved = None
+                            break
+                        moved[t] = d[0]
+                    if moved is None:
+                        continue
+                    bound = max(sum(moved.values()), check.get("least_bound", 0.0))
+                    values.append({"toolkits": [t1, t2], "member": member, "values": {finest: apart},
+                                   "between": [coarser, finest], "own_movements": moved, "bound": bound})
+                    outcomes.append(apart <= bound)
+                    continue
                 values.append({"toolkits": [t1, t2], "member": member, "values": {lv: d for lv, d in series}})
                 if expect == "falls_with_level":
                     if len(series) >= 2:
@@ -275,7 +301,7 @@ def evaluate_check(check: dict, results: dict, members: list[str], order: list[s
     out = {"id": check["id"], "statement": check["statement"], "compare": check["compare"], "quantity": quantity,
            "metric": metric, "expect": expect, "verdict": _verdict(outcomes, errors), "values": values,
            "errors": errors}
-    out.update({k: check[k] for k in ("kind", "floor", "levels") if k in check})
+    out.update({k: check[k] for k in ("kind", "floor", "least_bound", "levels") if k in check})
     return out
 
 
@@ -507,6 +533,8 @@ def as_markdown(report: dict) -> str:
               "| check | compare | entries | quantity | metric | expectation | verdict |", "|---|---|---|---|---|---|---|"]
     for c in report["checks"]:
         exp = c["expect"] if isinstance(c["expect"], str) else f"at most {c['expect']['at_most']:g}"
+        if "least_bound" in c:
+            exp += f", least bound {c['least_bound']:g}"
         metric = c["metric"] + (f", floor {c['floor']:g}" if "floor" in c else "")
         lines.append(f"| `{c['id']}` | {c['compare']} | {_applies_to(c)} | `{c['quantity']}` | {metric} | {exp} | **{c['verdict']}** |")
     for c in report["checks"]:
@@ -519,6 +547,10 @@ def as_markdown(report: dict) -> str:
                 who = v.get("toolkit") or " against ".join(v.get("toolkits", []))
                 where = v.get("level") or v.get("member", "")
                 beside = f"; the reference's error {v['reference_error']:.3g}" if "reference_error" in v else ""
+                if "bound" in v:
+                    lo, hi = v["between"]
+                    moved = ", ".join(f"{t} {x:.3g}" for t, x in v["own_movements"].items())
+                    beside += f"; within their own convergence {v['bound']:.3g} (moved from {lo} to {hi}: {moved})"
                 lines.append(f"- {who}, {where}: {shown}{beside}")
             for e in c["errors"]:
                 lines.append(f"- error: {e}")
