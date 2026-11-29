@@ -3,7 +3,8 @@ to it, a second toolkit in the registry file, a second level in the experiment, 
 stand-in case program that the study names for both toolkits, and a file the study names in one toolkit's code. A
 study plans one case for each toolkit and member at the level in force; a case's digest is of its content and not of
 names; a study with a problem is refused; `solve` writes the case file and its program reads it; a second `solve`
-skips what is unchanged; a code pattern that matches a folder enters only its files; `find` reads the manifests and
+skips what is unchanged; a solve refuses to put another case in the place of the one a job's folder holds unless
+asked, a job run again starts from an empty folder, and the jobs a solve does not run stay listed; a code pattern that matches a folder enters only its files; `find` reads the manifests and
 skips a file that is not JSON; `verify` and `compare` take a study run's jobs from its manifest, and read a copied
 run where it now is; and a case job's record carries its digests under the registry schema's tenth draft.
 
@@ -277,7 +278,7 @@ def test_a_second_solve_skips_and_a_change_runs_again_only_what_it_touches(tmp_p
     study = yaml.safe_load(model["study"].read_text())
     study["toolkits"]["twin"]["levels"]["low"]["shift"] = 0.001
     write(model["study"], study)
-    assert solve(model, "--members", "m1") == 0
+    assert solve(model, "--members", "m1", "--replace") == 0
     assert skipped(model) == {"stub/m1/medium": "yes", "twin/m1/low": "no"}
     (model["root"] / "harness" / "case_helpers.py").write_text("OFFSET = 0.0  # changed\n")
     assert solve(model, "--members", "m1") == 0
@@ -290,6 +291,64 @@ def test_a_second_solve_skips_and_a_change_runs_again_only_what_it_touches(tmp_p
     program.write_text(program.read_text() + "# changed\n")
     assert solve(model, "--members", "m1") == 0
     assert skipped(model) == {"stub/m1/medium": "no", "twin/m1/low": "no"}
+
+
+def test_an_edited_study_does_not_replace_a_solution_unless_asked(tmp_path):
+    model = make_study(tmp_path)
+    assert solve(model, "--members", "m1") == 0
+    before = {p: p.read_bytes() for p in model["out"].rglob("*") if p.is_file()}
+    held = json.loads((model["out"] / "twin" / "m1" / "low" / "case.json").read_text())["case_sha256"]
+    study = yaml.safe_load(model["study"].read_text())
+    study["toolkits"]["twin"]["levels"]["low"]["shift"] = 0.001
+    write(model["study"], study)
+    with pytest.raises(SystemExit, match=rf"another case's solution for twin/m1/low \(held {held[:12]}, planned "):
+        solve(model, "--members", "m1")
+    assert {p: p.read_bytes() for p in model["out"].rglob("*") if p.is_file()} == before  # nothing ran
+    other = tmp_path / "other-run"
+    assert wg1core(model, "solve", str(model["study"]), "--members", "m1", "--out", str(other)) == 0
+    assert solve(model, "--members", "m1", "--replace") == 0
+    assert json.loads((model["out"] / "twin" / "m1" / "low" / "case.json").read_text())["case_sha256"] != held
+
+
+def test_a_job_run_again_leaves_nothing_of_its_earlier_run_beside_a_failure(tmp_path):
+    model = make_study(tmp_path)
+    assert solve(model, "--members", "m1") == 0
+    d = model["out"] / "stub" / "m1" / "medium"
+    assert {"results.json", "settings.yaml", "methods.yaml", "received.json"} <= {p.name for p in d.iterdir()}
+    (model["root"] / "harness" / "case_helpers.py").write_text("raise SystemExit('broken')\n")  # in stub's code alone
+    assert solve(model, "--members", "m1") == 1
+    assert sorted(p.name for p in d.iterdir()) == ["adapter.log", "case.json", "job.json", "record.json"]
+    assert json.loads((d / "job.json").read_text())["status"] == "failed"
+
+
+def test_the_jobs_a_solve_does_not_run_stay_listed(tmp_path, capsys):
+    model = make_study(tmp_path)
+    assert solve(model) == 0
+    first = manifest(model)
+    assert solve(model, "--members", "m1") == 0
+    m = manifest(model)
+    listed = {f"{j['toolkit']}/{j['member']}/{j['level']}": j.get("kept_from") for j in m["jobs"]}
+    assert listed == {"stub/m1/medium": None, "twin/m1/low": None,
+                      "stub/m2/medium": first["started"], "twin/m2/low": first["started"]}
+    assert [member["id"] for member in m["members"]] == ["m1", "m2"] and set(m["toolkits"]) == {"stub", "twin"}
+    by_name = {f"{j['toolkit']}/{j['member']}/{j['level']}": j for j in first["jobs"]}
+    assert all(j["case_sha256"] == by_name[k]["case_sha256"] and j["run_sha256"] == by_name[k]["run_sha256"]
+               for k, j in ((f"{j['toolkit']}/{j['member']}/{j['level']}", j) for j in m["jobs"]))
+    assert solve(model, "--toolkits", "twin", "--members", "m1") == 0  # a kept job keeps the start it was first listed
+    assert {j["kept_from"] for j in manifest(model)["jobs"] if "kept_from" in j} == {first["started"]}
+    capsys.readouterr()
+    assert wg1core(model, "find", "stub/m2/medium", "--in", str(model["out"])) == 0
+    assert capsys.readouterr().out.splitlines()[0].split()[2:5] == ["stub", "m2", "medium"]
+    assert wg1core(model, "verify", str(model["out"])) == 0
+    assert len(json.loads((model["out"] / "verification.json").read_text())) == 4
+    # an earlier manifest of another study keeps nothing, and says so
+    other = manifest(model)
+    other["study"]["name"] = "another/1"
+    (model["out"] / "manifest.json").write_text(json.dumps(other))
+    capsys.readouterr()
+    assert solve(model, "--members", "m1") == 0
+    assert "note: 2 jobs of the earlier manifest" in capsys.readouterr().out
+    assert [j["member"] for j in manifest(model)["jobs"]] == ["m1", "m1"]
 
 
 def test_a_code_pattern_that_matches_a_folder_enters_only_its_files(tmp_path):

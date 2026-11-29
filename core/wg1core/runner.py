@@ -56,9 +56,10 @@ each toolkit's settings at each level and the level in force, and compiles to on
 `plan` checks the study and prints its cases with their digests and what varies among them, writing nothing. `solve`
 runs the cases as `run` runs jobs, in the folder <run folder>/<toolkit>/<member>/<level>/, each through the program
 the study names for the toolkit, or its adapter, given `--case <job folder>/case.json` in place of `--level`; a case
-is skipped when its fingerprint, which holds its digest, is unchanged. The run's manifest names the study and each
-job's case digest and run digest, the canonical hash of its fingerprint, and `verify` and `compare` take a study run's
-jobs from it. `find` reads the manifests of study runs and prints the jobs a digest's first digits or a
+is skipped when its fingerprint, which holds its digest, is unchanged, and a job whose folder holds another case is
+refused unless `--replace` is given. The run's manifest names the study and each job's case digest and run digest, the
+canonical hash of its fingerprint, and keeps the earlier manifest's jobs that the solve did not run; `verify` and
+`compare` take a study run's jobs from it. `find` reads the manifests of study runs and prints the jobs a digest's first digits or a
 toolkit/member/level name, running nothing.
 """
 
@@ -702,6 +703,11 @@ def run_job(job: dict, tk: dict, ctx: dict) -> dict:
         old = json.loads(record.read_text(encoding="utf-8"))
         if old.get("status") == "ok" and old.get("fingerprint") == fp:
             return {**old, "skipped": True}
+    if "case" in job and not d.is_symlink() and ((d / CASE_FILE).is_file() or record.is_file()):
+        # A case job's folder holds only what the runner and the case's program wrote, so every file of its earlier
+        # run goes before it runs again, those the program wrote beyond the three the runner names among them; `solve`
+        # has refused to put another case in the place of the one the folder holds unless asked (`replaced_cases`).
+        shutil.rmtree(d)
     d.mkdir(parents=True, exist_ok=True)
     for stale in ("results.json", "job.json", "record.json"):
         (d / stale).unlink(missing_ok=True)
@@ -905,10 +911,13 @@ def job_entry(j: dict, r: dict, model: Model) -> dict:
 
 
 def finish_run(manifest: dict, jobs: list[dict], out: Path, model: Model) -> int:
-    """Writes a run's manifest and prints the run's last line; the exit status is 1 when a job failed."""
+    """Writes a run's manifest and prints the run's last line; the exit status is 1 when a job it ran failed. The jobs
+    of a study's run kept from an earlier manifest (`kept_entries`) are counted apart."""
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
-    failed = [m for m in manifest["jobs"] if m["status"] != "ok"]
-    print(f"{len(jobs)} jobs, {len(failed)} failed; the run is in {model.rel(out)}")
+    failed = [m for m in manifest["jobs"] if m["status"] != "ok" and "kept_from" not in m]
+    kept = sum("kept_from" in m for m in manifest["jobs"])
+    still = f", {kept} earlier {'job' if kept == 1 else 'jobs'} still listed" if kept else ""
+    print(f"{len(jobs)} jobs, {len(failed)} failed{still}; the run is in {model.rel(out)}")
     return 1 if failed else 0
 
 
@@ -956,6 +965,59 @@ def names_of(text: str | None) -> list[str] | None:
     return text.split(",") if text else None
 
 
+def held_case(d: Path) -> str | None:
+    """The digest of the case a job's folder holds, from its case file; None where it holds none or one unreadable."""
+    try:
+        held = json.loads((d / CASE_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return held.get("case_sha256") if isinstance(held, dict) else None
+
+
+def replaced_cases(jobs: list[dict]) -> list[str]:
+    """The jobs whose folder holds the case file of another case, as toolkit/member/level with the first digits of the
+    digest held and of the digest planned: solving them would put the planned case's solution in the other's place."""
+    out = []
+    for j in jobs:
+        held = held_case(j["dir"])
+        if (j["dir"] / CASE_FILE).exists() and held != j["case_sha256"]:
+            out.append(f"{j['toolkit']}/{j['member']}/{j['level']} (held {(held or 'unreadable')[:12]}, "
+                       f"planned {j['case_sha256'][:12]})")
+    return out
+
+
+def kept_entries(out: Path, study: dict, exp_hash: str, jobs: list[dict], model: Model) -> tuple[dict, list[dict]]:
+    """The jobs of the manifest already in a study's run folder that a solve does not run, so that the new manifest
+    still lists them and a solve of some of a study's toolkits or members leaves the others' jobs where `find`,
+    `verify` and `compare` read them: those of a manifest of the same study and experiment whose folders still hold the
+    cases it names, each marked `kept_from`, the start of the run that listed it first. Returns the earlier manifest
+    and the jobs kept, and prints a note naming the earlier jobs no longer listed."""
+    path = out / "manifest.json"
+    try:
+        earlier = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    except ValueError:
+        earlier = {}
+    if not isinstance(earlier, dict) or not isinstance(earlier.get("study"), dict):
+        return {}, []
+    same = earlier["study"].get("name") == study["study"] and earlier.get("experiment", {}).get("sha256") == exp_hash
+    running = {(j["toolkit"], j["member"], j["level"]) for j in jobs}
+    kept, dropped = [], []
+    for e in earlier.get("jobs", []):
+        key = (e["toolkit"], e["member"], e["level"])
+        if key in running:
+            continue
+        if (same and e["toolkit"] in earlier.get("toolkits", {})
+                and held_case(out / e["toolkit"] / e["member"] / e["level"]) == e.get("case_sha256")):
+            kept.append({**e, "kept_from": e.get("kept_from") or earlier.get("started")})
+        else:
+            dropped.append("/".join(key))
+    if dropped:
+        print(f"note: {len(dropped)} {'job' if len(dropped) == 1 else 'jobs'} of the earlier manifest in "
+              f"{model.rel(out)} not listed in the new one, being of another study or experiment or no longer in "
+              f"{'its folder' if len(dropped) == 1 else 'their folders'}: {', '.join(dropped)}", flush=True)
+    return earlier, kept
+
+
 def print_cases(jobs: list[dict]) -> None:
     """The table of what varies among a study's cases (cases.varying), in aligned columns; one line for one case."""
     if len(jobs) == 1:
@@ -988,12 +1050,20 @@ def cmd_plan(args) -> int:
 def cmd_solve(args) -> int:
     """A study's cases run as jobs, as `run` runs an experiment's, each through the program the study names for its
     toolkit, or its adapter, given the case file. The manifest is a run's, with the study, the members and levels the
-    cases use, the toolkits as the study runs them, and each job's case digest and run digest."""
+    cases use, the toolkits as the study runs them, and each job's case digest and run digest. A job whose folder
+    holds another case is refused before anything runs, unless `--replace` is given, so that an edited study does not
+    put its solution in the place of an earlier one without a word; the earlier manifest's jobs that this solve does
+    not run stay listed (`kept_entries`)."""
     model = Model(Path(args.registry))
     study_path = Path(args.study).resolve()
     study, exp_path, exp, exp_hash = load_study(study_path, model)
     out = Path(args.out).resolve() if args.out else study_folder(model, study)
     jobs = plan_cases(study_path, study, exp_path, exp, model, names_of(args.toolkits), names_of(args.members), out)
+    replaced = replaced_cases(jobs)
+    if replaced and not args.replace:
+        raise SystemExit(f"{model.rel(out)} holds another case's solution for {'; '.join(replaced)}. Give --replace to "
+                         f"solve the planned cases in their place, or --out to solve them in another folder")
+    earlier, kept = kept_entries(out, study, exp_hash, jobs, model)
     kits = {}
     for j in jobs:
         if j["toolkit"] not in kits:
@@ -1002,20 +1072,23 @@ def cmd_solve(args) -> int:
     if note:
         print(note, flush=True)
     ctx, started, outcomes = run_planned(jobs, list(kits), kits, model, args, out, exp, exp_path, exp_hash)
-    members, levels = {j["member"] for j in jobs}, {j["level"] for j in jobs}
+    members = {j["member"] for j in jobs} | {e["member"] for e in kept}
+    levels = {j["level"] for j in jobs} | {e["level"] for e in kept}
+    toolkits = toolkits_block(list(kits), kits, model)
+    toolkits.update({e["toolkit"]: earlier["toolkits"][e["toolkit"]] for e in kept if e["toolkit"] not in toolkits})
     manifest = {
         "experiment": {"name": exp["experiment"], "file": model.rel(exp_path), "sha256": exp_hash},
         "study": {"name": study["study"], "file": model.rel(study_path), "sha256": canonical.model_hash(study)},
         "members": [{k: m[k] for k in ("id", "parameter_file_sha256", "request_file_sha256")} for m in exp["members"]
                     if m["id"] in members],
         "levels": [lv for lv in exp["levels"] if lv in levels],
-        "toolkits": toolkits_block(list(kits), kits, model),
+        "toolkits": toolkits,
         "model": model_commit(model),
         "core": identity(),
         "runtime": ctx["where"]["runtime"],
         "started": started,
         "jobs": [{**job_entry(j, r, model), "case_sha256": j["case_sha256"],
-                  "run_sha256": canonical.model_hash(r["fingerprint"])} for j, r in outcomes],
+                  "run_sha256": canonical.model_hash(r["fingerprint"])} for j, r in outcomes] + kept,
     }
     return finish_run(manifest, jobs, out, model)
 
@@ -1301,6 +1374,8 @@ def main(argv=None) -> int:
     s.add_argument("--members", help="the study's members to run, a comma list (default: every one)")
     s.add_argument("--jobs", type=int, default=4)
     s.add_argument("--out", help="the run folder (default: runs/study-<study> beside the registry file)")
+    s.add_argument("--replace", action="store_true",
+                   help="solve a case whose job folder holds another case's solution, in its place")
     s.add_argument("--runtime", choices=("uv", "docker"), default="uv",
                    help="uv: the program's project on this machine; docker: an image built from its Dockerfile")
     s.add_argument("--cpus", type=float, default=2.0, help="the CPU cap of each container (docker only)")

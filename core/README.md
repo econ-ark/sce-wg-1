@@ -118,7 +118,7 @@ wg1core register <run folder>
 wg1core status
 wg1core plan <study.yaml> [--toolkits hark,quantecon-egm] [--members <id>,...]
 wg1core solve <study.yaml> [--toolkits hark,quantecon-egm] [--members <id>,...] [--jobs 8] [--out <run folder>] \
-    [--runtime uv|docker] [--cpus 2] [--memory 8g] [--wall-seconds 3600]
+    [--replace] [--runtime uv|docker] [--cpus 2] [--memory 8g] [--wall-seconds 3600]
 wg1core find <digest's first 8 or more hex digits | toolkit/member/level> [--in <folder>] ...
 ```
 
@@ -168,9 +168,13 @@ wg1core find <digest's first 8 or more hex digits | toolkit/member/level> [--in 
   `<parameter file> --out <job folder> --case <job folder>/case.json --request <request file>`, after the runner has
   written `case.json`, the case with its digest, into the job's folder. The program and the files the study names in
   `code` enter the job's fingerprint beside the case's digest, and a job whose fingerprint is unchanged is skipped.
-  The manifest names the study and each job's case digest and run digest, the canonical hash of its fingerprint;
-  `verify` and `compare` take a study run's jobs from it, and each job's record carries both digests (the registry
-  schema's draft 10).
+  A job whose folder holds another case, as after the study was edited, is refused before anything runs: `--replace`
+  solves the planned case in its place, and `--out` solves it in another folder. A job that runs again starts from an
+  empty folder, so that nothing of its earlier run is left beside a failed one.
+  The manifest names the study and each job's case digest and run digest, the canonical hash of its fingerprint, and
+  keeps the earlier manifest's jobs that the solve did not run, each marked `kept_from`, so that solving some of a
+  study's toolkits or members leaves the others listed; `verify` and `compare` take a study run's jobs from it, and
+  each job's record carries both digests (the registry schema's draft 10).
 - **`find`** prints the jobs of study runs that a case or run digest's first 8 or more hexadecimal digits, or a
   `toolkit/member/level` name, picks out, read from the manifests under each `--in` folder (by default `runs` beside
   the registry file): both digests, the names, the job's status and its folder. It runs nothing, and its exit status
