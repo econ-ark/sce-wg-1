@@ -191,3 +191,10 @@ def test_a_checkout_the_runner_would_refuse_is_an_exception_and_never_an_exit(re
 def test_remark_finds_the_reader_by_the_kind(registered):
     found = [point for point in metadata.entry_points(group="remark.status") if point.name == status.KIND]
     assert len(found) == 1 and found[0].load() is status.read
+
+
+def test_drafts_are_listed_in_the_order_of_their_numbers():
+    """Draft 10 after draft 9, as the order of text would not have it."""
+    base = "https://github.com/econ-ark/sce-wg-1/schemas/runs.registry/"
+    named = [{"$schema": f"{base}0.1.0-draft.{n}.json"} for n in (10, 9, 2)] + [{}]
+    assert status.checked(named)["drafts"] == ["0.1.0-draft.2", "0.1.0-draft.9", "0.1.0-draft.10", "none named"]

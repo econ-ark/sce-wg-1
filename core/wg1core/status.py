@@ -174,10 +174,17 @@ def schema_draft(record: dict) -> str:
     return Path(name).name.removesuffix(".json") if isinstance(name, str) and name else "none named"
 
 
+def draft_order(name: str) -> list[tuple]:
+    """A draft's name as its numbers order it, each run of digits compared as a number, so that 0.1.0-draft.10 comes
+    after 0.1.0-draft.9 and not before it, as it would in the order of text."""
+    return [(0, int(part), "") if part.isdigit() else (1, 0, part) for part in re.split(r"(\d+)", name)]
+
+
 def checked(cell_records: list[dict]) -> dict:
     """Each record against the draft of the schema it names: valid or invalid where the core holds that draft, its
     own or an earlier one, and unchecked where it does not."""
-    out = {"valid": 0, "invalid": 0, "unchecked": 0, "drafts": sorted({schema_draft(r) for r in cell_records}), "errors": []}
+    out = {"valid": 0, "invalid": 0, "unchecked": 0,
+           "drafts": sorted({schema_draft(r) for r in cell_records}, key=draft_order), "errors": []}
     drafts = records.held()
     for record in cell_records:
         if record.get("$schema") not in drafts:
