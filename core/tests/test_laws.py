@@ -5,7 +5,8 @@ against HARK's, its closed forms against quadrature of the density it states, an
 
 HARK's numbers are those of HARK.distributions.LogNormalTruncatedJumplessMeanOne.from_sd_log(sd_log, bot) at the tag
 pin-buffer-stock-continuous-2026-11-25 of llorracc/HARK (aca90ba8), printed with repr and copied here, so that the
-core's tests need no HARK.
+core's tests need no HARK. The class has been on econ-ark/HARK's main since its pull request 1882 (c9f39880, on
+2026-11-28); the same calls there give the same numbers, except two infima that differ in the last digit.
 """
 
 from __future__ import annotations
