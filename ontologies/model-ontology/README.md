@@ -38,7 +38,7 @@ Full citations are in [references.md](references.md).
 | Income fluctuation problem | Schechtman and Escudero (1977); Deaton (1991); Li and Stachurski (2014); Ma, Stachurski and Toda (2020) |
 | Buffer-stock saving | Carroll (1992, 1997); Carroll and Shanker, *Theoretical Foundations of Buffer Stock Saving* |
 | Retirement choice | Iskhakov, Jørgensen, Rust and Schjerning (2017) |
-| Durables or housing with continuous adjustment | To be assigned |
+| Durables or housing with continuous adjustment | Druedahl (2021) |
 | Durables or housing with discrete adjustment | Fella (2014) |
 
 ### Firm dynamics

@@ -22,6 +22,8 @@ The papers assigned to each model family in the [model ontology](README.md), and
 - Iskhakov, F., T. H. Jørgensen, J. Rust, and B. Schjerning (2017). "The endogenous grid method for
   discrete-continuous dynamic choice models with (or without) taste shocks." *Quantitative Economics* 8(2), 317–365.
   [doi:10.3982/QE643](https://doi.org/10.3982/QE643)
+- Druedahl, J. (2021). "A Guide on Solving Non-convex Consumption-Saving Models." *Computational Economics* 58(3),
+  747–775. [doi:10.1007/s10614-020-10045-x](https://doi.org/10.1007/s10614-020-10045-x)
 - Fella, G. (2014). "A generalized endogenous grid method for non-smooth and non-concave problems." *Review of Economic
   Dynamics* 17(2), 329–344. [doi:10.1016/j.red.2013.07.001](https://doi.org/10.1016/j.red.2013.07.001)
 
