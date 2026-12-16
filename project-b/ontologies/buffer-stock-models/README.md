@@ -388,7 +388,6 @@ conventions silently differ.
 | `registry-keys.txt` | the keys of econ-ark's notation registry, version 8.0.0 |
 | `bellman-concepts.txt` | the slugs of Bellman-SYM's concepts, read on 2026-10-31, each linked to its page on bellman.io |
 | `test_ontology.py` | the tests |
-| `CHANGELOG.md` | what each version changed |
 | `LICENSE` | Creative Commons Attribution 4.0 International |
 
 Never edit a generated file; edit the source and run the generator. Everything runs with `uv`, from this folder:
