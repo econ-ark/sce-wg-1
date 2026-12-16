@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/econ-ark/sce-wg-1/schemas/runs.registry/0.1.0-draft.9.json",
+  "title": "A record in a model repository's registry",
+  "description": "DRAFT 0.1.0-draft.9, 2026-11-20. Every file of a run's folder, harness/runs.registry/<stamp>_<experiment>/: the build records, which are the core schema's (execution-record.schema.json, destined for REMARK), and the execution records, which are the core's with a model repository's fields under the namespace sce-wg-1, defined here and nowhere in the core. A job of an adapter on contract 1, which writes the results file itself, has one record, <toolkit>_<member>_<level>.json. A job of an adapter on contract 2 has two: its solve, <toolkit>_<member>_<level>.json, the adapter writing the solution, method and settings files in the toolkit's environment; and its measure, <toolkit>_<member>_<level>_measure.json, the model's bench writing the results file from them in the harness's environment, outside the toolkit's container. One schema covers the whole folder, dispatching on `kind`. Draft 9 adds the step, the contract, the suggestions' and the solution's hashes, the measure step's inputs and its bench; a record of draft 8 is unchanged under it but for its `$schema`.",
+  "allOf": [
+    {
+      "$ref": "https://github.com/econ-ark/sce-wg-1/schemas/execution-record/0.1.0-draft.4.json"
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "execution"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "extensions"
+        ],
+        "properties": {
+          "extensions": {
+            "type": "object",
+            "required": [
+              "sce-wg-1"
+            ],
+            "properties": {
+              "sce-wg-1": {
+                "$ref": "#/$defs/SceWg1"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "SceWg1": {
+      "description": "A model repository's fields for one job of the harness, or one step of it: which toolkit solved which member at which level, and what the organizer's gate said.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "experiment",
+        "toolkit",
+        "member",
+        "request",
+        "level"
+      ],
+      "properties": {
+        "experiment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "sha256"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "sha256": {
+              "$ref": "#/$defs/Sha256"
+            }
+          }
+        },
+        "toolkit": {
+          "type": "string",
+          "description": "The toolkit's name as harness/toolkits.yaml spells it."
+        },
+        "entry_kind": {
+          "enum": [
+            "exact",
+            "numerical"
+          ],
+          "description": "The entry's kind as the registry file states it: exact, evaluated from a closed form, or numerical, approximated by a method with settings; numerical when the registry file states none."
+        },
+        "mode": {
+          "type": "string",
+          "description": "The mode of solution, when a toolkit has more than one, such as indshock or markov; proposed with the results schema's mode string."
+        },
+        "adapter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "code_sha256"
+          ],
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "code_sha256": {
+              "$ref": "#/$defs/Sha256",
+              "description": "The hash of the adapter's code and the modules it imports, as the runner's fingerprint computes it."
+            }
+          }
+        },
+        "member": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "hash",
+            "parameter_file_sha256"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "hash": {
+              "$ref": "#/$defs/Sha256",
+              "description": "The member's canonical hash, which identifies the model."
+            },
+            "parameter_file_sha256": {
+              "$ref": "#/$defs/Sha256"
+            }
+          }
+        },
+        "request": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sha256"
+          ],
+          "properties": {
+            "sha256": {
+              "$ref": "#/$defs/Sha256"
+            }
+          }
+        },
+        "level": {
+          "type": "string",
+          "description": "The experiment's level name; the adapter's own argument is in the record's arguments."
+        },
+        "step": {
+          "enum": [
+            "job",
+            "solve",
+            "measure"
+          ],
+          "description": "Which part of a job the record is of. job, the default: the whole job of an adapter on contract 1, which writes the results file itself. solve: the adapter on contract 2, in the toolkit's environment, writing the solution, method and settings files. measure: the model's bench, in the harness's environment and outside the toolkit's container, writing the results file from the solve's files."
+        },
+        "contract": {
+          "enum": [
+            1,
+            2
+          ],
+          "description": "The adapter's contract as the registry file states it; 1 when it states none."
+        },
+        "suggestions_sha256": {
+          "$ref": "#/$defs/Sha256",
+          "description": "Under contract 2, the canonical hash of the suggestions file the adapter was given: the level's suggestions as the experiment states them, which a toolkit may take, adapt or decline."
+        },
+        "solution_sha256": {
+          "$ref": "#/$defs/Sha256",
+          "description": "Under contract 2, the hash of the solution file the adapter wrote."
+        },
+        "settings_sha256": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "methods_sha256": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "results_sha256": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "toolkit_version": {
+          "type": "string",
+          "description": "As the results file reports it, with its commit when it has one."
+        },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict"
+          ],
+          "properties": {
+            "verdict": {
+              "type": "string",
+              "enum": [
+                "verified",
+                "failed",
+                "not run"
+              ]
+            },
+            "problems": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "comparison": {
+          "description": "The job's comparison with its member's reference, as the comparator wrote it: reported, never judged, since a distance from the reference carries no verdict; only the experiment's checks pass or fail.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "computed",
+                "not run",
+                "error"
+              ],
+              "description": "computed: every named distance computed; not run: the member pins no reference, or the job wrote no results file; error: the member pins a reference and the comparison could not be computed, the reference not loading, not answering the same question by the model's identity keys, or a quantity not comparable. An error fails the compare command; a distance never does."
+            },
+            "reference": {
+              "$ref": "#/$defs/Sha256",
+              "description": "The reference results file's hash, as the experiment pins it."
+            },
+            "report": {
+              "type": "string",
+              "description": "The comparator's report for the job, relative to the record: every distance with the reference's error beside it."
+            },
+            "largest_distance": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "quantity",
+                "metric",
+                "distance"
+              ],
+              "properties": {
+                "quantity": {
+                  "type": "string"
+                },
+                "metric": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+                  "description": "The metric's name: one of the core's three, or one the experiment defines."
+                },
+                "floor": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Under max_relative_to_reference, the floor the distance was taken with."
+                },
+                "distance": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "reference_error": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "The reference's own certified error for that quantity under that metric, when the experiment states one."
+                }
+              }
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the comparison was not run or is in error."
+            }
+          }
+        },
+        "core_version": {
+          "type": "string",
+          "description": "The version of the checker, runner and comparator that gated the run."
+        },
+        "inputs": {
+          "description": "A measure step's inputs: the solve's files and the bench's settings file, each with its hash.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "sha256": {
+                "$ref": "#/$defs/Sha256"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "bench": {
+          "description": "A measure step's bench: the model's script, the hash of its code as the runner's fingerprint computes it, and the canonical hash of the settings the experiment gives it at the level.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "script",
+            "code_sha256",
+            "settings_sha256"
+          ],
+          "properties": {
+            "script": {
+              "type": "string"
+            },
+            "code_sha256": {
+              "$ref": "#/$defs/Sha256"
+            },
+            "settings_sha256": {
+              "$ref": "#/$defs/Sha256"
+            }
+          }
+        }
+      },
+      "if": {
+        "required": [
+          "step"
+        ],
+        "properties": {
+          "step": {
+            "const": "solve"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "results_sha256"
+              ]
+            },
+            {
+              "required": [
+                "verification"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "results_sha256",
+          "verification"
+        ]
+      }
+    }
+  }
+}

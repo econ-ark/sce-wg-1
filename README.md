@@ -1,6 +1,6 @@
 # SCE Working Group 1: Language and Semantics
 
-Working Group 1 of the Society for Computational Economics develops formal specifications of dynamic economic models and their solution and estimation methods. The group was formed at CEF 2026 in Venice and works with [Econ-ARK](https://econ-ark.org) and [QuantEcon](https://quantecon.org).
+Working Group 1 of the Society for Computational Economics develops formal specifications of dynamic economic models and their solution and estimation methods. For the models it takes up, the group fixes a canonical definition of each that is exact in this sense: every valid solution method, given unbounded computation, converges to the same solution as every other. The group was formed at CEF 2026 in Venice and works with [Econ-ARK](https://econ-ark.org) and [QuantEcon](https://quantecon.org).
 
 [Working group website](https://econ-ark.github.io/sce-wg-1/)
 
@@ -8,6 +8,10 @@ Working Group 1 of the Society for Computational Economics develops formal speci
 
 - [Project A: Semantics of Economic Models](https://econ-ark.github.io/sce-wg-1/project-a.html)
 - [Project B: Baseline Model Library](https://quantecon.github.io/community-library/)
+
+## The apparatus
+
+For the models the group takes up, [the apparatus](apparatus.md) says what the group builds, where each part lives, and how a toolkit takes part; [the vocabulary](vocabulary.md) fixes the words, and [the conventions](conventions.md) register the names the schemas coin.
 
 ## Website
 
