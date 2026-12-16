@@ -31,9 +31,9 @@ Full citations are in [references.md](references.md).
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------- |
 | Income fluctuation problem                     | Schechtman and Escudero (1977); Deaton (1991); Li and Stachurski (2014); Ma, Stachurski and Toda (2020) | TBC             |
 | Buffer-stock saving                            | Carroll (1992, 1997); Carroll and Shanker, *Theoretical Foundations of Buffer Stock Saving*             | *Theoretical Foundations of Buffer Stock Saving* |
-| Retirement choice                              | Iskhakov, Jørgensen, Rust and Schjerning (2017)                                                         | TBC             |
+| Retirement choice                              | Iskhakov, Jørgensen, Rust and Schjerning (2017)                                                         | Consumption and retirement timing in Iskhakov et al. (2017) |
 | Durables or housing with continuous adjustment | Druedahl (2021)                                                                                         | TBC             |
-| Durables or housing with discrete adjustment   | Fella (2014)                                                                                            | TBC             |
+| Durables or housing with discrete adjustment   | Fella (2014)                                                                                            | Consumption and discrete housing adjustment in Fella (2014) |
 
 ### Firm dynamics
 
@@ -45,9 +45,9 @@ Full citations are in [references.md](references.md).
 
 | Class            | Papers                                                                                                          | Individual spec |
 | ---------------- | --------------------------------------------------------------------------------------------------------------- | --------------- |
-| Aiyagari–Huggett | Huggett (1993); Aiyagari (1994); Huggett (1997)                                                                 | TBC |
-| Krusell–Smith    | Krusell and Smith (1998); Den Haan, Judd and Juillard (2010); Auclert et al. (2021), Appendix B.1; Cao (2020)   | Krusell–Smith model in Auclert et al. (2021), Supplemental Appendix B.1 |
-| HANK             | Kaplan, Moll and Violante (2018); Auclert et al. (2021), Appendix B.2 (one asset) and Appendix B.3 (two assets) | TBC |
+| Aiyagari–Huggett | Huggett (1993); Aiyagari (1994); Huggett (1997)                                                                 | Production economy without aggregate risk in Aiyagari (1994) |
+| Krusell–Smith    | Krusell and Smith (1998); Den Haan, Judd and Juillard (2010); Auclert et al. (2021), Appendix B.1; Cao (2020)   | Original model in Krusell and Smith (1998)<br>Krusell–Smith model in Auclert et al. (2021), Supplemental Appendix B.1 |
+| HANK             | Kaplan, Moll and Violante (2018); Auclert et al. (2021), Appendix B.2 (one asset) and Appendix B.3 (two assets) | One-asset HANK (Auclert et al., 2021, Appendix B.2)<br>Two-asset HANK in discrete time (Auclert et al., 2021, Appendix B.3)<br>Two-asset HANK in continuous time (Kaplan, Moll and Violante, 2018) |
 | Life-cycle HANK  | Bardóczy, Savoia and Velásquez-Giraldo (2025)                                                                   | TBC |
 
 ### Representative agent (complete markets)
