@@ -1,0 +1,188 @@
+---
+pagetitle: "SCE Working Group 1: Project A, Semantics of Economic Models"
+include-in-header:
+  text: |
+    <script>
+      window.wgParts = [['objectives', 'Objectives'], ['ontology', 'Semantic ontology'],
+                        ['examples', 'Examples'], ['timeline', 'Timeline']];
+    </script>
+---
+
+## [SCE Working Group 1 · Project A]{.eyebrow} Semantics of Economic Models {#title .wg-title .long}
+
+[First full-group meeting · 1 October 2026]{.subtitle}
+
+::: {.presenters}
+[[Akshay Shanker]{.n}[Econ-ARK · Project Bellman]{.a}]{.p}
+:::
+
+## [Project A]{.eyebrow} Objectives {#objectives data-part="objectives"}
+
+:::: {.mcols}
+::: {.col .lead-col}
+[A special issue]{.k}
+
+We propose and work on a journal special issue that develops semantic ontologies
+for economic models, to make AI-assisted modeling more transparent and verifiable.
+:::
+
+::: {.col}
+[Subgroups]{.k}
+
+We divide into subgroups, each picking a modeling language, toolkit, empirical method or model class
+to work on.
+:::
+
+::: {.col}
+[One ontology each]{.k}
+
+Each subgroup writes a semantic ontology for its domain.
+:::
+::::
+
+## [Semantic ontology]{.eyebrow} What is a semantic ontology? {#ontology data-part="ontology"}
+
+```{=html}
+<style>
+  .reveal #ontology .def p,
+  .reveal #ontology .def li { font-size: 27px; line-height: 1.42; color: #57545E; }
+  .reveal #ontology .def ul { display: block; margin: 8px 0 16px 1.1em; padding: 0; }
+  .reveal #ontology .def li { margin: 0 0 2px; }
+  .reveal #ontology .def p + p { margin-top: 16px; }
+  .reveal #ontology .def .keyline { color: #20262E; }
+</style>
+```
+
+::: {.def}
+An explicit, machine-readable account, independent of code and solver, of
+
+- what objects *mean*,
+- their *types* and *classification*,
+- how they *relate*: the operators that act on them, and their signatures,
+- the systems that describe such objects and relations.
+
+It could take the form of graphs, typed algebras, or formalizations in Lean or other machine-readable mathematical systems. We are open to methodologies.
+
+[All four are implicit in the field; we want them explicit, formal and machine-readable.]{.keyline}
+:::
+
+## [Examples]{.eyebrow} Two examples {#examples data-part="examples"}
+
+:::: {.split}
+::: {.text}
+[Economics]{.k}
+
+```{=html}
+<svg viewBox="0 0 520 166" width="520" height="166" role="img" aria-label="Three variables k, m and a joined by the arrows income and consumption. A dotted arrow leads from each variable to the value function on it, and operators run backward between the value functions." style="display:block; margin:10px 0 6px;">
+  <defs>
+    <marker id="wg-ah-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1F476B"></path>
+    </marker>
+    <marker id="wg-ah-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#B03A2E"></path>
+    </marker>
+  </defs>
+  <g stroke="#1F476B" stroke-width="1.5" marker-end="url(#wg-ah-1)">
+    <line x1="98" y1="34" x2="230" y2="34"></line>
+    <line x1="288" y1="34" x2="420" y2="34"></line>
+    <line x1="382" y1="136" x2="331" y2="136"></line>
+    <line x1="192" y1="136" x2="141" y2="136"></line>
+  </g>
+  <g stroke="#B03A2E" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round" marker-end="url(#wg-ah-3)">
+    <line x1="70" y1="64" x2="70" y2="108"></line>
+    <line x1="260" y1="64" x2="260" y2="108"></line>
+    <line x1="450" y1="64" x2="450" y2="108"></line>
+  </g>
+  <g fill="#F5F8FA" stroke="#1F476B" stroke-width="1.5">
+    <circle cx="70" cy="34" r="26"></circle>
+    <circle cx="260" cy="34" r="26"></circle>
+    <circle cx="450" cy="34" r="26"></circle>
+  </g>
+  <g font-family="Newsreader, Georgia, serif" font-size="30" font-style="italic" text-anchor="middle" fill="#20262E">
+    <text x="70" y="43">k</text>
+    <text x="260" y="43">m</text>
+    <text x="450" y="43">a</text>
+  </g>
+  <g font-family="'IBM Plex Mono', ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" fill="#1F476B">
+    <text x="164" y="22">income</text>
+    <text x="354" y="22">consumption</text>
+  </g>
+  <g font-family="'Source Sans 3', system-ui, sans-serif" font-size="14" fill="#676470">
+    <text x="80" y="90">assets</text>
+    <text x="270" y="90">resources</text>
+    <text x="460" y="90">assets</text>
+  </g>
+  <g fill="#FFFFFF" stroke="#676470" stroke-width="1.2">
+    <rect x="4" y="112" width="132" height="48" rx="8"></rect>
+    <rect x="194" y="112" width="132" height="48" rx="8"></rect>
+    <rect x="384" y="112" width="132" height="48" rx="8"></rect>
+  </g>
+  <g font-family="'Source Sans 3', system-ui, sans-serif" font-size="15" text-anchor="middle" fill="#20262E">
+    <text x="70" y="132">value function</text>
+    <text x="70" y="150">on <tspan font-family="Newsreader, Georgia, serif" font-style="italic" font-size="17">k</tspan></text>
+    <text x="260" y="132">value function</text>
+    <text x="260" y="150">on <tspan font-family="Newsreader, Georgia, serif" font-style="italic" font-size="17">m</tspan></text>
+    <text x="450" y="132">value function</text>
+    <text x="450" y="150">on <tspan font-family="Newsreader, Georgia, serif" font-style="italic" font-size="17">a</tspan></text>
+  </g>
+</svg>
+```
+
+[The ontology (dotted) maps each variable to its value function; operators run backward.]{.small}
+:::
+
+::: {.text}
+[Materials science]{.k}
+
+```{=html}
+<svg viewBox="0 0 520 104" width="520" height="104" role="img" aria-label="Two written names, load-cll and ld-cell, both attached to one object, a load cell" style="display:block; margin:10px 0 6px;">
+  <defs>
+    <marker id="wg-ah-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#B03A2E"></path>
+    </marker>
+  </defs>
+  <g stroke="#B03A2E" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round" marker-end="url(#wg-ah-2)">
+    <line x1="168" y1="24" x2="322" y2="44"></line>
+    <line x1="168" y1="80" x2="322" y2="60"></line>
+  </g>
+  <g fill="#FFFFFF" stroke="#676470" stroke-width="1.2">
+    <rect x="2" y="4" width="166" height="40" rx="8"></rect>
+    <rect x="2" y="60" width="166" height="40" rx="8"></rect>
+  </g>
+  <rect x="326" y="16" width="190" height="72" rx="10" fill="#F5F8FA" stroke="#1F476B" stroke-width="1.5"></rect>
+  <g font-family="'IBM Plex Mono', ui-monospace, Menlo, monospace" font-size="19" text-anchor="middle" fill="#20262E">
+    <text x="85" y="30">load-cll</text>
+    <text x="85" y="86">ld-cell</text>
+  </g>
+  <text x="421" y="50" font-family="Newsreader, Georgia, serif" font-size="27" text-anchor="middle" fill="#20262E">load cell</text>
+  <text x="421" y="74" font-family="'Source Sans 3', system-ui, sans-serif" font-size="16" text-anchor="middle" fill="#676470">a force sensor</text>
+</svg>
+```
+
+[Two facilities may write two names for one force sensor; the ontology (dotted) attaches both to one object.]{.small} [Rajamohan et al. (2025), Sci. Data 12, 628]{.mono}
+:::
+::::
+
+::: {style="font-size:27px; line-height:1.42; color:#20262E; margin:20px 0 0;"}
+In both, an ontology attaches the names we write to typed objects at a higher level. In Project Bellman, for example, that makes it a typed algebra of value functions and operators.
+:::
+
+## [Timeline]{.eyebrow} The proposal goes to the editor within three weeks {#timeline data-part="timeline"}
+
+:::: {.agenda}
+::: {.item .hl}
+[[Draft proposal]{.t}[circulated to the group]{.who}]{.what} [Now]{.m}
+:::
+
+::: {.item}
+[[Round 1 of comments]{.t}[from the group]{.who}]{.what} [Week 1]{.m}
+:::
+
+::: {.item}
+[[Redraft, then round 2 of comments]{.t}]{.what} [Week 2]{.m}
+:::
+
+::: {.item}
+[[Proposal sent to the editor]{.t}]{.what} [Week 3]{.m}
+:::
+::::
