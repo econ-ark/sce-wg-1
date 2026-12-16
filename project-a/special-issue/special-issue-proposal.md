@@ -626,7 +626,7 @@ specifications." *Knowledge Acquisition* 5(2), 199–220.
 (ref-guarino2009)=
 Guarino, N., D. Oberle, and S. Staab (2009). "What Is an Ontology?" In S.
 Staab and R. Studer (eds.), *Handbook on Ontologies*, 2nd ed. Springer, 1–17.
-[[link]](https://iaoa.org/isc2012/docs/Guarino2009_What_is_an_Ontology.pdf)
+[[link]](https://doi.org/10.1007/978-3-540-92673-3_0)
 
 (ref-gruninger2003)=
 Grüninger, M., and C. Menzel (2003). "The Process Specification Language
