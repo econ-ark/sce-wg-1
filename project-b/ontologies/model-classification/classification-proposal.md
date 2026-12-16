@@ -7,7 +7,7 @@ The classification has three levels and draws primarily on how economists group 
 
 | Level           | Definition                                                                                                          | Example                                                                              |
 | --------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Study area      | General area of study, characterised by an important economic feature that characterizes a field of study           | Incomplete-market general equilibrium                                                |
+| Research area   | A research area groups model classes around an important economic question or feature studied in the literature.   | Incomplete-markets general equilibrium                                               |
 | Model class     | Group of model characterised by a collection of papers on one economic environment.                                 | Aiyagari–Huggett, Krusell–Smith, Consumption-Saving.                                 |
 | Individual spec | Particular instantiation of a model with a theoretical structure structure. Possibly drawn from a particular paper. | Krusell–Smith model following Auclert et al. (2021); Aiyagari as in Aiyagari (1994). |
 
