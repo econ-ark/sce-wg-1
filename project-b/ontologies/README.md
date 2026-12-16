@@ -1,6 +1,6 @@
 # Ontologies
 
-The ontologies of the working group. Each lives in a folder of its own, with its documentation, its version, its changelog and
+The ontologies of the working group. Each lives in a folder of its own, with its documentation, its version and
 its license, and is released on its own.
 
 | folder | what it defines |

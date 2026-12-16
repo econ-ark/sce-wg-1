@@ -112,7 +112,6 @@ parameter file writes `null` for no bound on a side, as Distributions.jl writes 
 | `probability-distributions.ttl` | the ontology in OWL 2, Turtle syntax (generated) |
 | `probability-distributions.json` | a flat table, one row per measure, operator, property, constraint, family and chart (generated) |
 | `test_ontology.py` | the tests |
-| `CHANGELOG.md` | what each version changed |
 | `LICENSE` | Creative Commons Attribution 4.0 International |
 
 Never edit a generated file; edit the source and run the generator. The tests fail when a generated file is out of date.
@@ -175,7 +174,7 @@ namespace is registered at w3id.org. It is set in one place, the source's `names
 
 ## Versions and releases
 
-Versions are semantic. Each release's entry in the changelog says whether a change alters a measure (a family's
+Versions are semantic. Each release's entry in the repository's [change log](https://github.com/econ-ark/sce-wg-1/blob/main/CHANGELOG.md) says whether a change alters a measure (a family's
 definition), a chart (its coordinates or conversions), or only labels and text. A consumer pins a release. A toolkit
 records, for each of its families, the identifiers of the family and chart here and the release it was checked against,
 and tests that record against a copy of `probability-distributions.json`. The schemas' parameter files name their schema

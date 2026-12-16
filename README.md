@@ -19,6 +19,8 @@ Working Group 1 of the Society for Computational Economics develops formal speci
 | [`meetings/`](meetings/) | the sources of the meeting slides |
 | [`dev/`](dev/) | the scripts and the LaTeX template that build and preview the website |
 
+The [change log](CHANGELOG.md) lists the main changes.
+
 ## Website
 
 GitHub Pages publishes the site through [`.github/workflows/publish.yml`](.github/workflows/publish.yml) after each push to `main`. The landing page comes from [`docs/index.html`](docs/index.html); the Project A page and PDF are generated from [`project-a/special-issue/special-issue-proposal.md`](project-a/special-issue/special-issue-proposal.md) — build instructions are in [`project-a/special-issue/README.md`](project-a/special-issue/README.md).
