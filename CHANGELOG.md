@@ -6,7 +6,7 @@ The main changes to this repository, newest first. Numbers refer to pull request
 
 - **Repository:** files organised by project (#34).
 - **Project B:** definition broadened to cover the ontologies and the toolkit comparison (#34).
-- **Model classification:** first draft, with three levels: study area, model class and individual spec (#30, #31, #36).
+- **Model classification:** first draft, with three levels: research area, model class and individual spec (#30, #31, #36).
 - **Special issue proposal:** language edited, and marked as an internal draft (#32).
 - **Website:** reading list published (#33), and dead links fixed (#35).
 

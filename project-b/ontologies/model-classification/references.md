@@ -1,6 +1,6 @@
 # References
 
-The papers assigned to each model family in the [model ontology](README.md), and the passages behind three placements.
+The papers assigned to each model class in the [classification proposal](classification-proposal.md), and the passages behind three placements.
 
 ## Consumption–saving (no equilibrium)
 
