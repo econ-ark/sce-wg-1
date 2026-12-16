@@ -1,0 +1,27 @@
+# Shared settings for the working group's slides. Every .qmd file in this
+# directory is one deck and inherits the format below.
+project:
+  output-dir: _output
+
+lang: en
+format:
+  revealjs:
+    theme: [default, wg-theme.scss]
+    embed-resources: true
+    width: 1280
+    height: 720
+    margin: 0
+    center: false
+    controls: false
+    progress: true
+    slide-number: false
+    transition: fade
+    transition-speed: fast
+    background-transition: none
+    hash-one-based-index: true
+    min-scale: 0.2
+    max-scale: 2
+    html-math-method: plain
+    menu:
+      openButton: false
+    include-after-body: wg-bar.html

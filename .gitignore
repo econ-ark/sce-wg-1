@@ -19,21 +19,21 @@ node_modules/
 # locally. CI builds it on a runner and never commits it.
 site/
 
-# Generated from project-a/special-issue-proposal.md by tools/build-project-a.mjs
+# Generated from project-a/special-issue/special-issue-proposal.md by dev/tools/build-project-a.mjs
 # and rebuilt by .github/workflows/publish.yml on every deploy. Edit the markdown.
 docs/project-a.html
 docs/special-issue-proposal.pdf
-project-a/special-issue-proposal.pdf
-project-a/special-issue-proposal.tex
+project-a/special-issue/special-issue-proposal.pdf
+project-a/special-issue/special-issue-proposal.tex
 
-# Built from project-a/slides/semantic-ontology-cases/deck.md by Marp CLI, in
-# the primer job of .github/workflows/publish.yml on every deploy: the PDF, and
-# the HTML slides with a copy of the deck's assets/. Edit the markdown; a
-# deck.pdf or deck.html built beside it is a local preview.
+# Built from docs/semantic-ontology-primer/deck.md by Marp CLI, in the primer
+# job of .github/workflows/publish.yml on every deploy: the PDF, and the HTML
+# slides as index.html beside the deck. Edit the markdown; a deck.pdf or
+# deck.html built there is a local preview.
 docs/semantic-ontology-primer.pdf
-docs/semantic-ontology-primer/
-project-a/slides/semantic-ontology-cases/deck.pdf
-project-a/slides/semantic-ontology-cases/deck.html
+docs/semantic-ontology-primer/index.html
+docs/semantic-ontology-primer/deck.pdf
+docs/semantic-ontology-primer/deck.html
 
 # Python caches from the ontologies' generators and tests.
 __pycache__/

@@ -1,0 +1,32 @@
+<script>
+  (function () {
+    // Top bar on every slide, mirroring the group site's nav: the group's short
+    // name on the left, the deck's parts on the right with the current part
+    // underlined (from the slide's data-part). Each deck lists its parts in its
+    // front matter as window.wgParts = [[key, label], ...].
+    var parts = window.wgParts || [];
+    document.querySelectorAll('.reveal .slides > section').forEach(function (s) {
+      var part = s.getAttribute('data-part') || '';
+      var bar = document.createElement('div');
+      bar.className = 'wg-bar';
+      bar.setAttribute('aria-hidden', 'true');
+      var home = document.createElement('span');
+      home.className = 'home';
+      home.textContent = window.wgHome || 'SCE · WG1';
+      bar.appendChild(home);
+      var nav = document.createElement('span');
+      nav.className = 'nav';
+      parts.forEach(function (p) {
+        var e = document.createElement('span');
+        e.textContent = p[1];
+        if (p[0] === part) e.className = 'on';
+        nav.appendChild(e);
+      });
+      bar.appendChild(nav);
+      s.appendChild(bar);
+    });
+
+    // Quarto appends a MathJax <style> block to speaker notes; the decks have no maths.
+    document.querySelectorAll('.reveal aside.notes > style').forEach(function (el) { el.remove(); });
+  })();
+</script>
