@@ -1,9 +1,8 @@
 ---
 title: "AI-Assisted Modeling in Economics: Transparency and Verification"
-subtitle: Special Issue Proposal
+subtitle: Special Issue Proposal - Internal Draft
 authors:
-  - name: Christopher Carroll
-  - name: Akshay Shanker
+  - name: SCE Working Group 1
 abstract: |
   Economists increasingly use large language models (AIs) to write, modify,
   and translate modeling code, and AI output is probabilistic by construction.
@@ -60,8 +59,8 @@ Relying on implicit professional convention is costly even among humans:
 conventions are absorbed rather than stated, so anyone outside the tradition
 that produced a model must reconstruct them or guess.
 It fails outright when an AI writes, modifies, or translates modeling
-code -- not because a language model knows no tradition, but because it has
-absorbed every tradition at once (even when they may conflict).
+code: not because a language model knows no tradition, but because it has
+absorbed every tradition at once.
 Where an economist may know which subfield's conventions govern the model in front
 of them, an AI interpolates across conventions that conflict, settles the
 ambiguity silently, and returns fluent code bearing no trace that a choice was
@@ -78,33 +77,32 @@ biology, engineering, and neuroscience each maintain one
 section of the annex).
 With semantic ontologies, a language model can translate a model between
 toolkits, and even draft new modeling research, with the output checked
-cheaply against the stated meaning; without them, there's no guarantee 
-that the AI understood the model properly or produced what the user intended.
+cheaply against the stated meaning; without them, nothing guarantees that
+the AI understood the model or produced what the user intended.
 
 ## The Proposed Special Issue
 
-We propose a special issue that demonstrates the construction and use of semantic ontologies for the
-domains of computational economics: domain-specific modeling languages (for
-example, Dynare), toolkits (for example, HARK and SSJ), empirical methods
-(for example, structural modeling and estimation), and model classes (for
-example, life-cycle, real-business-cycle, and agent-based models).
+We propose a special issue that demonstrates the construction and use of
+semantic ontologies for the domains of computational economics: modeling
+languages such as Dynare, toolkits such as HARK and the sequence-space
+Jacobian toolkit, empirical methods such as structural modeling and
+estimation, and model classes such as life-cycle, real-business-cycle, and
+agent-based models.
 In addition to the semantic ontologies, the working group will write a
 paper and assemble a community resource of canonical models and their
-ontologies.[^mmb]
+ontologies,[^mmb] and will contribute papers that use the stated ontologies
+to compare modeling strategies for the same problem, for instance
+agent-based against heterogeneous-agent models.
 
-The working group will also contribute papers that use the stated
-ontologies to compare modeling strategies for the same problem — for
-instance, agent-based against heterogeneous-agent models.
-
-
-Economics comes to this task with an unusual advantage — the theory already
-states the objects and relations an ontology must record, so what remains is
-the map from model files and toolkit calls to the theory — and an unusual
-obstacle: no settled timing convention to standardize against.
+Economics comes to this task with an unusual advantage and an unusual
+obstacle.
+The theory already states the objects and relations an ontology must record,
+so what remains is the map from model files and toolkit calls to the theory;
+but the field has no settled timing convention to standardize against.
 Each team will therefore state the conventions its own domain assumes, and
-where two teams' ontologies disagree they will have located a point where the
-profession's conventions silently diverge — the substance of the closing
-comparison paper.
+where two teams' ontologies disagree they will have located a point at which
+the profession's conventions silently diverge, which is the substance of the
+closing comparison paper.
 
 The SCE working group will submit a subset of the papers, an open call will
 invite the rest, and a comparison paper, written jointly by the participating
@@ -118,9 +116,10 @@ and a closing comparison drew the results together
 We keep the many teams and the closing comparison, but the teams state what
 their models and code mean rather than solve a model in common.
 Climate modeling supplies the precedent for the comparison itself: the
-CF conventions fix what each quantity in model output means
-([Hassell et al. 2017](#ref-hassell2017)), and that shared standard is
-what makes the recurring CMIP model intercomparisons possible.
+Climate and Forecast (CF) conventions fix what each quantity in model output
+means ([Hassell et al. 2017](#ref-hassell2017)), and that shared standard is
+what makes the recurring intercomparisons of the Coupled Model
+Intercomparison Project (CMIP) possible.
 
 The issue produces research infrastructure: once a model written for
 one toolkit can be read, checked, and re-solved in another, the
@@ -139,19 +138,20 @@ annex.
 The object is coherence across the issue rather than quality control: a referee
 assesses a paper on its own and has no way to see whether the ontologies use
 the same terms in the same senses, or state their conditions at comparable
-levels of rigour, which is what the closing comparison paper depends on.
+levels of rigor, which is what the closing comparison paper depends on.
 These reviews are advisory.
 They reach the guest editors as context, and the working group can decline to
 submit a paper but cannot accept one.
 Papers then pass through the journal's ordinary external refereeing, which
-decides.
-We expect six to eight papers, with a session at the Society's conference
+alone decides acceptance.
+We expect six to eight papers, with sessions at the Society's conference
 between submission and revision.
 
 ### Teams and Editors
 
-The working group's members include developers of Dynare (Sébastien Villemot), HARK (Chris Carroll and Akshay Shanker), the VFI
-Toolkit (Robert Kirkby), GDSGE (Dan Cao) and QuantEcon (Matt McKay).
+The working group's members include developers of Dynare (Sébastien
+Villemot), HARK (Chris Carroll and Akshay Shanker), the VFI Toolkit (Robert
+Kirkby), GDSGE (Dan Cao), and QuantEcon (Matt McKay).
 Committed teams: [to be listed; only teams that have agreed in writing].
 The working group's papers will come from its subgroups.
 The guest editors (a lead editor and at least one co-editor, neither
@@ -166,39 +166,39 @@ the journal's final editorial authority.
 
 ### Timeline
 
-Calendar dates TBC on acceptance.
+Calendar dates to be confirmed on acceptance.
 
 - Call for papers [on acceptance]
-- Presentation at the next Computing in Economics and Finance meeting
+- Presentation at the next Computing in Economics and Finance (CEF) meeting
   - This will be a working draft
   - There will be at least two special sessions devoted to the papers
-- Submission draft incorporating CEF feedback within 2 months
+- Submission draft incorporating CEF feedback within two months
 - Internal review completed [Submission+3 months]
 - Referee reports [Review+4 months]
 - Revisions and the comparison paper [+24 months]
 
-[^example]: A made-up example, from no particular model or paper: consider that the
+[^example]: A stylized example, from no particular model or paper: the
 sentence "a policy shock raises entrants at date $t$" is satisfied by two
 different models, because the shock may reach the cross-sectional
-distribution at $t$ or at $t+1$. 
+distribution at $t$ or at $t+1$.
 The ambiguity becomes a problem when the code computes one of the two timing
 conventions and nothing in the paper records which.
-Both halves of the underdetermination are documented.
+Both halves of the underdetermination have documented instances.
 [Su and Judd (2012)](#ref-su2012) recast one estimator in two computational
 formulations and recover identical estimates, so the two programs compute the
 same object; a semantic ontology makes that equivalence a stated, checkable
 claim.
 [Dubé, Fox and Su (2012)](#ref-dube2012) find that a loose inner-loop
 tolerance moves estimated own-price elasticities by roughly a factor of two,
-so the code has quietly stopped computing the estimator the paper defines; a
+so the code no longer computes the estimator the paper defines; a
 stated ontology, by naming the object computed and the conditions under which
 an approximation counts as computing it, makes such a divergence detectable
 rather than silent.
 
 [^mmb]: The nearest precedent in economics, the Macroeconomic Model Data Base
 ([Wieland et al. 2012](#ref-wieland2012)), compares models under common variables, common shocks,
-and a menu of common policy rules while each model keeps its own equations. 
-However the database does not standardize the semantic meaning of the models. 
+and a menu of common policy rules while each model keeps its own equations.
+The database does not, however, standardize what the models mean.
 
 ```{raw:tex}
 \clearpage
@@ -217,10 +217,10 @@ assumed to exist in the domain of study (the *ontology*), what stands
 for what (the *denotation*), and what is written down (the *syntax*: a
 file, a model write-up, a specification).[^ha]
 The three components are exactly what any language definition must
-contain — a semantic domain, a semantic mapping, and a syntax
-([Harel and Rumpe 2004](#ref-harel2004)) — and the formalisms for
-stating them, surveyed under Methodology, come from both the ontology
-tradition and the mathematical semantics of programming languages.
+contain, namely a semantic domain, a semantic mapping, and a syntax
+([Harel and Rumpe 2004](#ref-harel2004)); the formalisms for stating
+them, surveyed under Methodology, come from the ontology tradition and
+from the mathematical semantics of programming languages.
 Theory supplies part of the semantic ontology (a general-equilibrium
 model's objects are precisely defined), but the semantic ontology must
 collect these definitions, map them concretely to computational and written
@@ -232,13 +232,13 @@ the representation denotes.
 
 
 Other computational sciences already state their models' meaning
-separately from their computational implementations. 
+separately from their implementations.
 Systems biology comes closest to what this issue proposes: SBML fixes
 the written form of biochemical-network models
 ([Hucka et al. 2003](#ref-hucka2003)), the Systems Biology Ontology
 states what the components of such a model mean
 ([Courtot et al. 2011](#ref-courtot2011)), and the community has
-maintained the two separately for over twenty years so that meaning
+maintained the two separately for two decades so that meaning
 can evolve without breaking syntax.
 Physiology curates CellML models with biophysical annotation in the
 Physiome repository ([Yu et al. 2011](#ref-yu2011)); neuroscience's
@@ -261,32 +261,33 @@ only the map from the representations economists compute with (model files,
 toolkit calls, estimation specifications) to that theory, and the conditions
 under which the map holds.
 The obstacle is that every field above could standardize against a fixed point
-its discipline had already settled — Modelica's component equations answer to
-conservation laws no physicist disputes — and economics has no comparable
-fixed point.
+its discipline had already settled; Modelica's component equations, for
+instance, answer to conservation laws that no physicist disputes.
+Economics has no comparable fixed point.
 Competing equilibrium concepts, unsettled timing conventions, and toolkits
 built on incompatible primitives are the ordinary condition of the field
-rather than defects to be tidied away, and an ontology that presumed them away
+rather than defects to be corrected, and an ontology that assumed them away
 would describe no one's practice.
-The consequence is not that the exercise is hopeless but that it changes
-character: the ontologies must be *stated* rather than discovered, each team
-committing to the conventions its own domain assumes.
-Where two teams' ontologies then disagree, they have located a point at which
-the profession's conventions silently diverge — a result of the issue rather
-than a failure of it, and the substance of the closing comparison.
+The exercise is not hopeless, but it changes character: the ontologies must be
+*stated* rather than discovered, each team committing to the conventions its
+own domain assumes.
+Where two teams' ontologies then disagree, they have located an unstated
+divergence in the profession's conventions: a result of the issue rather than
+a failure of it, and the substance of the closing comparison.
 Stating these maps, domain by domain, is the work this issue proposes.
 
 
 ### Research Domains and Themes
 
 **Domains of study.**
-Most papers in the special issue will address one *domain of study*.
-Domains of study can include a modeling language, a toolkit, an empirical
-method, a model class, or a combination of these.  Some will be illustrations 
-of the use of the semantic ontologies to compare existing models to each other.
-We anticipate that there may be a few other closely-related papers; for example, one 
-working group participant is eager to write a guide for economists for
-how to use the `lean' programming language for development of both code and theory.[^cg]
+Most papers in the special issue will address one *domain of study*: a
+modeling language, a toolkit, an empirical method, a model class, or a
+combination of these.[^cg]
+Some papers will instead use semantic ontologies to compare existing models
+with one another.
+We anticipate a few other closely related papers; one participant, for
+example, intends to write a guide for economists on using Lean, a
+programming language and proof assistant, to develop both code and theory.
 
 ```{raw:tex}
 \begin{displaybox}[breakable]{Domains of study}
@@ -325,14 +326,12 @@ how to use the `lean' programming language for development of both code and theo
 
 
 **Research themes.**
-The papers developing a semantic ontology will establish the ontology's *metatheory*. 
-There are three components to each semantic ontology: what is assumed to exist
-(the *ontology*), what stands for and relates to what (the *denotation*), and
-what is written down (the *syntax*).
-Domains of study will differ in how important these components are, and some,
-such as a model class, may not have certain components, such as syntax.
-The metatheory states when the interpretation holds (*well-posedness*) and
-what preserves it (*equivalence*, *adequacy*, and *convergence*).
+Each semantic ontology has three components, the ontology, the denotation,
+and the syntax, and the paper developing it will also establish its
+*metatheory*: when the interpretation holds (*well-posedness*) and what
+preserves it (*equivalence*, *adequacy*, and *convergence*).
+Domains of study will differ in how much weight each component carries, and
+some, such as a model class, may lack a component, such as syntax.
 Details of these research themes are given in the
 {raw:tex}`\hyperref[research-themes]{`[Research Themes](#research-themes){raw:tex}`}`
 section at the end of this annex.
@@ -341,10 +340,8 @@ section at the end of this annex.
 
 
 **Formalizing the semantic ontology.**
-A requirement for each semantic ontology paper will be that it presents a *formal* account of
-the ontology of its domain of study.
-However, the researchers choose the formalism in which they state these
-components.
+Each semantic ontology paper must present a *formal* account of the ontology
+of its domain of study, in a formalism of the authors' choosing.
 
 The available formalisms differ in how much meaning they fix, and they can
 be ordered from least to most ([Uschold and Grüninger 1996](#ref-uschold1996)).
@@ -374,7 +371,7 @@ structures of domain theory ([Scott and Strachey 1971](#ref-scott1971)).
 Initial-algebra semantics takes meaning to be the unique homomorphism from
 a many-sorted algebra of terms
 ([Goguen, Thatcher, Wagner and Wright 1977](#ref-goguen1977)).
-Typed categories interpret a typed syntax in a category with matching
+Categorical semantics interprets a typed syntax in a category with matching
 structure ([Lambek and Scott 1986](#ref-lambek1986)).
 Operational semantics gives rules for execution on an abstract machine
 ([Plotkin 1981](#ref-plotkin1981)), and axiomatic semantics gives the
@@ -410,7 +407,7 @@ types and the file-to-object map as a function inside the system, so that
 well-posedness and equivalence become theorems the machine verifies ([de Moura and Ullrich 2021](#ref-demoura2021)).
 
 
-**Top-down vs. bottom-up approaches.**
+**Top-down versus bottom-up construction.**
 A team can also build its semantic ontology top-down or bottom-up.
 Building top-down, it starts from the theory and formalizes the theory's
 objects; building bottom-up, it starts from observed data and relations and
@@ -424,8 +421,8 @@ theory.
 (research-themes)=
 ### Research Themes
 
-A paper addresses those of the following five research themes relevant to its
-domain of study.
+A paper addresses whichever of the following five research themes are relevant
+to its domain of study.
 The first three are the components of the domain's semantic ontology; the
 last two are statements about it (when the interpretation holds, and what
 preserves it under changes of representation and computation):
@@ -444,21 +441,20 @@ functions, and which objects determine which), together with the criteria
 for when two of them are the same ([Gruber 1993](#ref-gruber1993); [Guarino, Oberle and Staab 2009](#ref-guarino2009)).
 The ontology is stated in its own terms, without reference to the syntax.
 2. **Denotation: what stands for what.**
-The meaning of the ontology's objects.
-The meaning takes the form of relationships between the mathematical, economic
-and computational representations, for instance value functions as economic
-concepts, instantiated on a mathematical space, and approximated on the
-computer.
-Typically the denotations will also include relationships between these
-representations and the written forms: each written form stands for its
-mathematical or economic object under an explicit map ([Harel and Rumpe 2004](#ref-harel2004)).
+The meaning of the ontology's objects, stated as relationships among their
+economic, mathematical, and computational representations: a value function,
+for instance, is an economic concept, instantiated on a mathematical space
+and approximated on the computer.
+The denotation typically also relates these representations to the written
+forms: each written form stands for its mathematical or economic object under
+an explicit map ([Harel and Rumpe 2004](#ref-harel2004)).
 3. **Syntax: what is written down.**
 The set of legal written forms: the model file, the sequence of construction
 calls, or the specification of an estimation exercise.
-For instance, a language has a full grammar; a toolkit may expose construction
-calls or classes.
-A domain (such as an empirical method) may have no syntactic written form at
-all, in which case much of the role of syntax is played by the denotation.
+A language has a full grammar; a toolkit may expose construction calls or
+classes.
+A domain such as an empirical method may have no written form at all, in
+which case the denotation takes over much of the role of syntax.
 
 *The next two research themes are not components of the semantic ontology;
 they are statements about it:*
@@ -467,10 +463,10 @@ they are statements about it:*
 The conditions under which the denotation is well defined: domains, units,
 timing, information structure, and the parameter restrictions assumed.
 5. **Equivalence, adequacy, convergence: what preserves it.**
-Denotational equivalence: two written forms, one denotation.
-Adequacy: an implementation computes exactly the object denoted.
-Convergence: a numerical approximation approaches it as grids and tolerances
-are refined.
+Two written forms are *denotationally equivalent* when they have one
+denotation; an implementation is *adequate* when it computes exactly the
+object denoted; a numerical approximation *converges* when it approaches that
+object as grids and tolerances are refined.
 
 ::::
 
