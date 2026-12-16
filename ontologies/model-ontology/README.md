@@ -1,8 +1,14 @@
 # Model ontology
 
-A grouping of dynamic economic models for the working group's
-[Project B](https://quantecon.github.io/community-library/), the Community Library of baseline models. The grouping has
-three levels: areas, model families and individual models. Each model family lists the papers assigned to it.
+This note is a suggested classification of dynamic economic models for the working group's
+Community Library of baseline models; [Project B](https://quantecon.github.io/community-library/). 
+
+The classification is primarily on how the model sits within the literature. 
+
+The classification has three levels:
+- areas
+- model families
+- individual models. Each model family lists the papers assigned to it.
 
 **Status: draft, version 0.1.0-draft.1.** A proposal for the working group to discuss.
 
